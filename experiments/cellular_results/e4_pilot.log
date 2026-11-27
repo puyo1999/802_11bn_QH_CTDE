@@ -1,0 +1,27 @@
+[progress] 1/4 jobs, 18 s
+[progress] 2/4 jobs, 103 s
+[progress] 3/4 jobs, 103 s
+[progress] 4/4 jobs, 914 s
+4 jobs in 915 s
+
+== E4: d=4, v=3 km/h; references on 1 drops, learners on 1 drops; means over drops
+ objective              scheduler   cqi   n thr/thr-orc geo/PF-orc  p5 rate zero share
+        pf      causal_full_reuse ideal   1       70.7%      97.6%   0.2814       0.0%
+        pf      causal_full_reuse  olla   1       62.5%      85.9%   0.2482       0.0%
+        pf          causal_greedy ideal   1       70.6%      97.9%   0.2803       0.0%
+        pf          causal_greedy  olla   1       62.0%      85.3%   0.2458       0.0%
+        pf           cluster_tdma ideal   1       26.7%      38.2%   0.1019       0.0%
+        pf           cluster_tdma  olla   1       23.5%      33.4%   0.0885       0.0%
+        pf             full_reuse ideal   1       71.9%      99.4%   0.2884       0.0%
+        pf             full_reuse  olla   1       64.0%      88.1%   0.2558       0.0%
+        pf          greedy_muting ideal   1       71.8%      99.9%   0.2856       0.0%
+        pf          greedy_muting  olla   1       63.0%      87.0%   0.2506       0.0%
+Traceback (most recent call last):
+  File "C:\KPY_Research\Research Files\GitHub_code\802_11bn_QH_CTDE\experiments\cellular_learn.py", line 322, in <module>
+    main()
+  File "C:\KPY_Research\Research Files\GitHub_code\802_11bn_QH_CTDE\experiments\cellular_learn.py", line 318, in main
+    {"pilot": pilot, "e2": e2, "e3": e3, "e4": e4}[args.exp](args)
+  File "C:\KPY_Research\Research Files\GitHub_code\802_11bn_QH_CTDE\experiments\cellular_learn.py", line 235, in e4
+    m = {k: float(np.mean([r[k] for r in sel])) for k in ("thr_rel", "geo_rel", "p5_rate", "zero_rate_share")}
+                           ~^^^
+KeyError: 'zero_rate_share'

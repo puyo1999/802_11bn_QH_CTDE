@@ -1,0 +1,302 @@
+{
+ "pf": {
+  "oracle_minus_full_reuse": [
+   2.12,
+   1.12,
+   4.0
+  ],
+  "full_reuse_ideal": [
+   97.88,
+   1.12,
+   183.6
+  ],
+  "full_reuse_olla": [
+   85.98,
+   1.17,
+   154.2
+  ],
+  "oracle_minus_greedy_muting": [
+   0.82,
+   0.47,
+   3.7
+  ],
+  "greedy_muting_ideal": [
+   99.18,
+   0.47,
+   445.2
+  ],
+  "greedy_muting_olla": [
+   83.84,
+   1.75,
+   100.2
+  ],
+  "oracle_minus_causal_full_reuse": [
+   3.58,
+   1.17,
+   6.4
+  ],
+  "causal_full_reuse_ideal": [
+   96.42,
+   1.17,
+   172.7
+  ],
+  "causal_full_reuse_olla": [
+   84.26,
+   1.23,
+   142.9
+  ],
+  "oracle_minus_causal_greedy": [
+   3.21,
+   0.64,
+   10.5
+  ],
+  "causal_greedy_ideal": [
+   96.79,
+   0.64,
+   315.6
+  ],
+  "causal_greedy_olla": [
+   82.28,
+   1.71,
+   100.8
+  ],
+  "oracle_minus_cluster_tdma": [
+   59.74,
+   1.13,
+   110.2
+  ],
+  "cluster_tdma_ideal": [
+   40.26,
+   1.13,
+   74.3
+  ],
+  "cluster_tdma_olla": [
+   33.79,
+   0.78,
+   90.7
+  ],
+  "oracle_olla": [
+   82.7,
+   1.83,
+   94.8
+  ],
+  "oracle_over_tdma": [
+   2.49,
+   0.07,
+   76.0
+  ],
+  "mappo_ideal": [
+   96.43,
+   1.69,
+   158.1
+  ],
+  "mappo_minus_best_causal_ideal": [
+   -0.75,
+   0.74,
+   -2.8
+  ],
+  "best_causal_ideal_D5": [
+   97.19,
+   1.28,
+   210.7
+  ],
+  "mappo_olla": [
+   84.41,
+   1.92,
+   121.8
+  ],
+  "mappo_minus_best_causal_olla": [
+   -0.46,
+   0.54,
+   -2.4
+  ],
+  "best_causal_olla_D5": [
+   84.87,
+   1.75,
+   135.0
+  ],
+  "mappo_olla_gap": [
+   12.02,
+   0.78,
+   42.8
+  ],
+  "oracle_olla_gap": [
+   17.3,
+   1.83,
+   19.8
+  ]
+ },
+ "throughput": {
+  "oracle_minus_full_reuse": [
+   0.37,
+   0.31,
+   2.5
+  ],
+  "full_reuse_ideal": [
+   99.63,
+   0.31,
+   668.1
+  ],
+  "full_reuse_olla": [
+   89.08,
+   0.7,
+   265.6
+  ],
+  "oracle_minus_greedy_muting": [
+   0.15,
+   0.17,
+   1.9
+  ],
+  "greedy_muting_ideal": [
+   99.85,
+   0.17,
+   1224.5
+  ],
+  "greedy_muting_olla": [
+   88.84,
+   0.82,
+   225.4
+  ],
+  "oracle_minus_causal_full_reuse": [
+   0.81,
+   0.32,
+   5.3
+  ],
+  "causal_full_reuse_ideal": [
+   99.19,
+   0.32,
+   650.2
+  ],
+  "causal_full_reuse_olla": [
+   88.71,
+   0.68,
+   271.7
+  ],
+  "oracle_minus_causal_greedy": [
+   0.72,
+   0.24,
+   6.2
+  ],
+  "causal_greedy_ideal": [
+   99.28,
+   0.24,
+   852.6
+  ],
+  "causal_greedy_olla": [
+   88.52,
+   0.79,
+   233.4
+  ],
+  "oracle_minus_cluster_tdma": [
+   61.27,
+   1.33,
+   96.6
+  ],
+  "cluster_tdma_ideal": [
+   38.73,
+   1.33,
+   61.1
+  ],
+  "cluster_tdma_olla": [
+   33.69,
+   1.09,
+   64.7
+  ],
+  "oracle_olla": [
+   88.49,
+   1.06,
+   174.3
+  ],
+  "oracle_over_tdma": [
+   2.59,
+   0.09,
+   62.2
+  ],
+  "mappo_ideal": [
+   99.12,
+   0.63,
+   435.7
+  ],
+  "mappo_minus_best_causal_ideal": [
+   -0.49,
+   0.45,
+   -3.0
+  ],
+  "best_causal_ideal_D5": [
+   99.61,
+   0.27,
+   1025.1
+  ],
+  "mappo_olla": [
+   88.98,
+   2.53,
+   97.7
+  ],
+  "mappo_minus_best_causal_olla": [
+   -0.38,
+   0.27,
+   -3.9
+  ],
+  "best_causal_olla_D5": [
+   89.37,
+   2.43,
+   102.2
+  ],
+  "mappo_olla_gap": [
+   10.14,
+   2.04,
+   13.8
+  ],
+  "oracle_olla_gap": [
+   11.51,
+   1.06,
+   22.7
+  ]
+ },
+ "pf_oracle_throughput_share": [
+  75.96,
+  2.67,
+  59.6
+ ],
+ "zero_share_thr_oracle": [
+  20.42,
+  4.47,
+  9.6
+ ],
+ "zero_share_thr_mappo": [
+  40.0,
+  18.51,
+  6.0
+ ],
+ "zero_share_thr_mappo_sampled": [
+  33.33,
+  21.95,
+  4.2
+ ],
+ "zero_share_thr_tdma": [
+  22.92,
+  4.54,
+  10.6
+ ],
+ "p5_pf_oracle": [
+  0.25,
+  0.05,
+  11.1
+ ],
+ "p5_pf_full_reuse_minus_oracle": [
+  -0.02,
+  0.02,
+  -2.1
+ ],
+ "p5_pf_greedy_minus_oracle": [
+  -0.01,
+  0.01,
+  -1.7
+ ],
+ "p5_thr_oracle": [
+  0.0,
+  0.0,
+  1.5
+ ],
+ "thr_oracle_drops_with_zero_gain_over_full_reuse": 6
+}

@@ -143,7 +143,8 @@ class Meter:
                 "delivery": float(self.delivered.sum() / self.arrived) if self.arrived > 0 else float("nan"),
                 "log_utility": float(np.log(np.maximum(rates, RATE_FLOOR)).sum()),
                 "p5_rate": float(np.percentile(rates, 5)), "slot_utility": self.utility / self.slots,
-                "bler": self.failed / max(self.sent, 1), "n_ues": int(len(rates)), **self.delays()}
+                "bler": self.failed / max(self.sent, 1), "n_ues": int(len(rates)),
+                "zero_rate_share": float((rates <= 0).mean()), **self.delays()}
 
 
 def run_episode(cfg: CellularConfig, drop: int, seed: int, policy: str) -> dict:

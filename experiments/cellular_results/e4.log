@@ -1,0 +1,98 @@
+[progress] 1/60 jobs, 19 s
+[progress] 2/60 jobs, 19 s
+[progress] 3/60 jobs, 19 s
+[progress] 4/60 jobs, 19 s
+[progress] 5/60 jobs, 19 s
+[progress] 6/60 jobs, 19 s
+[progress] 7/60 jobs, 19 s
+[progress] 8/60 jobs, 19 s
+[progress] 9/60 jobs, 19 s
+[progress] 10/60 jobs, 19 s
+[progress] 11/60 jobs, 19 s
+[progress] 12/60 jobs, 1019 s
+[progress] 13/60 jobs, 1019 s
+[progress] 14/60 jobs, 1033 s
+[progress] 15/60 jobs, 1918 s
+[progress] 16/60 jobs, 1930 s
+[progress] 17/60 jobs, 1947 s
+[progress] 18/60 jobs, 2833 s
+[progress] 19/60 jobs, 2833 s
+[progress] 20/60 jobs, 2861 s
+[progress] 21/60 jobs, 2871 s
+[progress] 22/60 jobs, 2912 s
+[progress] 23/60 jobs, 2933 s
+[progress] 24/60 jobs, 2942 s
+[progress] 25/60 jobs, 2982 s
+[progress] 26/60 jobs, 3006 s
+[progress] 27/60 jobs, 3013 s
+[progress] 28/60 jobs, 3060 s
+[progress] 29/60 jobs, 3081 s
+[progress] 30/60 jobs, 3095 s
+[progress] 31/60 jobs, 3137 s
+[progress] 32/60 jobs, 3160 s
+[progress] 33/60 jobs, 3171 s
+[progress] 34/60 jobs, 3218 s
+[progress] 35/60 jobs, 3242 s
+[progress] 36/60 jobs, 3254 s
+[progress] 37/60 jobs, 3296 s
+[progress] 38/60 jobs, 3318 s
+[progress] 39/60 jobs, 3318 s
+[progress] 40/60 jobs, 3331 s
+[progress] 41/60 jobs, 3372 s
+[progress] 42/60 jobs, 3395 s
+[progress] 43/60 jobs, 3408 s
+[progress] 44/60 jobs, 3449 s
+[progress] 45/60 jobs, 3473 s
+[progress] 46/60 jobs, 3486 s
+[progress] 47/60 jobs, 3527 s
+[progress] 48/60 jobs, 3551 s
+[progress] 49/60 jobs, 3565 s
+[progress] 50/60 jobs, 3606 s
+[progress] 51/60 jobs, 3631 s
+[progress] 52/60 jobs, 3645 s
+[progress] 53/60 jobs, 3686 s
+[progress] 54/60 jobs, 3710 s
+[progress] 55/60 jobs, 3726 s
+[progress] 56/60 jobs, 3789 s
+[progress] 57/60 jobs, 3813 s
+[progress] 58/60 jobs, 3830 s
+[progress] 59/60 jobs, 3860 s
+[progress] 60/60 jobs, 3872 s
+60 jobs in 3874 s
+
+== E4: d=4, v=3 km/h; references on 20 drops, learners on 5 drops; means over drops
+ objective              scheduler   cqi   n thr/thr-orc geo/PF-orc  p5 rate zero share
+        pf      causal_full_reuse ideal  20       74.7%      96.4%   0.2339       0.0%
+        pf      causal_full_reuse  olla  20       65.7%      84.3%   0.2020       0.0%
+        pf          causal_greedy ideal  20       74.4%      96.8%   0.2397       0.0%
+        pf          causal_greedy  olla  20       63.7%      82.3%   0.2013       0.0%
+        pf           cluster_tdma ideal  20       30.1%      40.3%   0.1025       0.0%
+        pf           cluster_tdma  olla  20       25.5%      33.8%   0.0839       0.0%
+        pf             full_reuse ideal  20       75.7%      97.9%   0.2381       0.0%
+        pf             full_reuse  olla  20       66.9%      86.0%   0.2069       0.0%
+        pf          greedy_muting ideal  20       76.0%      99.2%   0.2460       0.0%
+        pf          greedy_muting  olla  20       64.7%      83.8%   0.2053       0.0%
+C:\KPY_Research\Research Files\GitHub_code\802_11bn_QH_CTDE\experiments\cellular_learn.py:236: RuntimeWarning: Mean of empty slice
+  m = {k: float(np.nanmean([r.get(k, np.nan) for r in sel])) for k in ("thr_rel", "geo_rel", "p5_rate", "zero_rate_share")}
+        pf           mappo|argmax ideal   5       71.3%      96.4%   0.2361       nan%
+        pf           mappo|argmax  olla   5       63.1%      84.4%   0.2030       nan%
+        pf          mappo|sampled ideal   5       70.0%      93.9%   0.2268       nan%
+        pf          mappo|sampled  olla   5       61.8%      81.9%   0.1937       nan%
+        pf                 oracle ideal  20       76.0%     100.0%   0.2533       0.0%
+        pf                 oracle  olla  20       63.2%      82.7%   0.2079       0.0%
+throughput      causal_full_reuse ideal  20       99.2%      12.6%   0.0008      19.2%
+throughput      causal_full_reuse  olla  20       88.7%      11.1%   0.0006      19.6%
+throughput          causal_greedy ideal  20       99.3%      12.5%   0.0008      20.0%
+throughput          causal_greedy  olla  20       88.5%      10.9%   0.0006      20.4%
+throughput           cluster_tdma ideal  20       38.7%       5.9%   0.0007      22.9%
+throughput           cluster_tdma  olla  20       33.7%       4.9%   0.0006      22.9%
+throughput             full_reuse ideal  20       99.6%      13.0%   0.0008      19.2%
+throughput             full_reuse  olla  20       89.1%      11.6%   0.0007      19.2%
+throughput          greedy_muting ideal  20       99.8%      12.8%   0.0008      20.0%
+throughput          greedy_muting  olla  20       88.8%      11.4%   0.0007      20.0%
+throughput           mappo|argmax ideal   5       99.1%       4.0%   0.0000      40.0%
+throughput           mappo|argmax  olla   5       89.0%       3.2%   0.0000      43.3%
+throughput          mappo|sampled ideal   5       99.0%       4.7%   0.0000      33.3%
+throughput          mappo|sampled  olla   5       88.8%       4.6%   0.0000      30.0%
+throughput                 oracle ideal  20      100.0%      12.6%   0.0009      20.4%
+throughput                 oracle  olla  20       88.5%      11.1%   0.0007      20.4%
