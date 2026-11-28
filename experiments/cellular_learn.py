@@ -67,21 +67,26 @@ def evaluate_reference(cfg: CellularConfig, drop: int, policy: str, cqi_mode: st
 
 
 def learn_job(job: tuple) -> dict:
-    """job = (drop, delay, speed, learner, cqi_mode, episodes, train_len, seed[, gamma]); saved to learn_jobs/.
+    """job = (drop, delay, speed, learner, cqi_mode, episodes, train_len, seed[, gamma[, objective]]); saved to
+    learn_jobs/.
 
     gamma is the discount of PPO (default 0.99 of the companion study); gamma = 0 makes the learner maximize the
-    expected slot utility, i.e., the objective of the per-slot oracle."""
+    expected slot utility, i.e., the objective of the per-slot oracle. objective is the scheduling objective of
+    the slot utility (default pf; E4 also trains with throughput)."""
     drop, delay, speed, key, cqi_mode, episodes, train_len, seed = job[:8]
     gamma = job[8] if len(job) > 8 else 0.99
+    objective = job[9] if len(job) > 9 else "pf"
     name = f"d{drop}_delay{delay}_v{speed:g}_{key}_{cqi_mode}_E{episodes}_L{train_len}_s{seed}"
     if gamma != 0.99:
         name += f"_g{gamma:g}"
+    if objective != "pf":
+        name += f"_{objective}"
     path = os.path.join(OUT, name + ".json")
     if os.path.exists(path):
         with open(path) as handle:
             return json.load(handle)
     torch.set_num_threads(1)
-    cfg = CellularConfig(cluster_size=3, ues_per_cell=4, n_subbands=4, objective="pf", cqi_delay=delay,
+    cfg = CellularConfig(cluster_size=3, ues_per_cell=4, n_subbands=4, objective=objective, cqi_delay=delay,
                          speed_kmh=speed)
     train_cfg = replace(cfg, episode_len=train_len, warmup_slots=0)
     env = CellularMARLEnv(train_cfg, drop, cqi_mode)
@@ -160,6 +165,85 @@ def e2_refs(job: tuple) -> list[dict]:
     return rows
 
 
+E4_REFERENCES = REFERENCES + ("cluster_tdma",)
+E4_JOBS = os.path.join(os.path.dirname(OUT), "e4_refs")
+
+
+def e4_refs(job: tuple) -> list[dict]:
+    """job = (drop, delay, speed, objective): references with genie and with local (OLLA) CQI, all metrics."""
+    drop, delay, speed, objective = job
+    path = os.path.join(E4_JOBS, f"d{drop}_delay{delay}_v{speed:g}_{objective}.json")
+    if os.path.exists(path):
+        with open(path) as handle:
+            return json.load(handle)
+    cfg = CellularConfig(cluster_size=3, ues_per_cell=4, n_subbands=4, objective=objective, cqi_delay=delay,
+                         speed_kmh=speed)
+    rows = [{"drop": drop, "objective": objective, "policy": p, "cqi_mode": cqi_mode,
+             **evaluate_reference(cfg, drop, p, cqi_mode)}
+            for cqi_mode in ("ideal", "olla") for p in E4_REFERENCES]
+    os.makedirs(E4_JOBS, exist_ok=True)
+    with open(path + ".tmp", "w") as handle:
+        json.dump(rows, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(path + ".tmp", path)
+    return rows
+
+
+def e4_unit(job: tuple) -> list[dict]:
+    if job[0] == "refs":
+        return e4_refs(job[1:])
+    return learn_rows(job)
+
+
+def e4(args) -> None:
+    """E4: the setting of E2 under the PF and the throughput objective. References on drops 0..R-1 (--ref-drops),
+    MAPPO on drops 0..D-1 (--drops) with the CQI controls of --cqi-modes; the PF learners are those of E2.
+    Every scheduler is reported by its throughput relative to the throughput of the oracle with genie CQI under
+    the throughput objective, its geometric-mean rate relative to the oracle with genie CQI under the PF
+    objective, its fifth-percentile UE rate, and its share of UEs without service."""
+    objectives = ("pf", "throughput")
+    ref_drops, drops = list(range(args.ref_drops)), list(range(args.drops))
+    learner_jobs = [(d, args.delay, args.speed, key, mode, args.episodes, args.train_len, 0, args.gamma, obj)
+                    for obj in objectives for key in args.learners for d in drops for mode in args.cqi_modes]
+    jobs = learner_jobs + [("refs", d, args.delay, args.speed, obj) for obj in objectives for d in ref_drops]
+    if run_jobs(e4_unit, jobs, args.workers) is None:
+        return
+    table = []
+    for obj in objectives:
+        for d in ref_drops:
+            table += e4_refs((d, args.delay, args.speed, obj))
+    for j in learner_jobs:
+        res = learn_job(j)
+        for how in ("sampled", "argmax"):
+            table.append({"drop": j[0], "objective": j[9], "policy": f"{j[3]}|{how}", "cqi_mode": j[4], **res[how]})
+    base_thr = {r["drop"]: r["throughput"] for r in table
+                if r["objective"] == "throughput" and r["policy"] == "oracle" and r["cqi_mode"] == "ideal"}
+    base_pf = {r["drop"]: r["log_utility"] for r in table
+               if r["objective"] == "pf" and r["policy"] == "oracle" and r["cqi_mode"] == "ideal"}
+    for r in table:
+        r["thr_rel"] = 100 * r["throughput"] / base_thr[r["drop"]]
+        r["geo_rel"] = float(100 * np.exp((r["log_utility"] - base_pf[r["drop"]]) / r["n_ues"]))
+    print(f"\n== E4: d={args.delay}, v={args.speed:g} km/h; references on {len(ref_drops)} drops, learners on "
+          f"{len(drops)} drops; means over drops")
+    print(f"{'objective':>10} {'scheduler':>22} {'cqi':>5} {'n':>3} {'thr/thr-orc':>11} {'geo/PF-orc':>10} "
+          f"{'p5 rate':>8} {'zero share':>10}")
+    keys = sorted({(r["objective"], r["policy"], r["cqi_mode"]) for r in table})
+    summary = {}
+    for key in keys:
+        sel = [r for r in table if (r["objective"], r["policy"], r["cqi_mode"]) == key]
+        # learners cached before the zero-rate metric existed (E2) have no zero_rate_share
+        m = {k: float(np.nanmean([r.get(k, np.nan) for r in sel])) for k in ("thr_rel", "geo_rel", "p5_rate", "zero_rate_share")}
+        m["n"] = len(sel)
+        summary["|".join(key)] = {**m, "per_drop": {str(r["drop"]): {k: r[k] for k in
+                                  ("thr_rel", "geo_rel", "p5_rate", "zero_rate_share", "throughput") if k in r} for r in sel}}
+        print(f"{key[0]:>10} {key[1]:>22} {key[2]:>5} {len(sel):>3} {m['thr_rel']:>10.1f}% {m['geo_rel']:>9.1f}% "
+              f"{m['p5_rate']:>8.4f} {100 * m['zero_rate_share']:>9.1f}%")
+    name = f"e4_R{len(ref_drops)}_D{len(drops)}_delay{args.delay}_v{args.speed:g}_E{args.episodes}_g{args.gamma:g}.json"
+    with open(os.path.join(os.path.dirname(OUT), name), "w") as handle:
+        json.dump({"args": vars(args), "summary": summary}, handle, indent=2)
+
+
 def e3_unit(job: tuple) -> list[dict]:
     """A reference job ("refs", drop, delay, speed) or a learner job of learn_job, for one process pool."""
     if job[0] == "refs":
@@ -219,7 +303,7 @@ def e2(args) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("exp", choices=["pilot", "e2", "e3"])
+    parser.add_argument("exp", choices=["pilot", "e2", "e3", "e4"])
     parser.add_argument("--drop", type=int, default=0)
     parser.add_argument("--delay", type=int, default=4)
     parser.add_argument("--speed", type=float, default=3.0)
@@ -229,9 +313,10 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--gamma", type=float, default=0.99)
     parser.add_argument("--drops", type=int, default=5)
+    parser.add_argument("--ref-drops", type=int, default=20, help="e4: drops of the references")
     parser.add_argument("--cqi-modes", nargs="+", default=["ideal", "olla", "learned"])
     args = parser.parse_args()
-    {"pilot": pilot, "e2": e2, "e3": e3}[args.exp](args)
+    {"pilot": pilot, "e2": e2, "e3": e3, "e4": e4}[args.exp](args)
 
 
 if __name__ == "__main__":
