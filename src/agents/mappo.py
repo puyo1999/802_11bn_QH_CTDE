@@ -269,11 +269,12 @@ def train_mappo(env, learner: _PPOBase, episodes: int, reward_scale: float = 1.0
                 reward_fn: str = "throughput", episodes_per_update: int = 1) -> list[float]:
     """Collects `episodes_per_update` on-policy episodes per PPO update. Returns per-episode throughput."""
     history, batch = [], []
+    learner.utility_curve = []          # per-episode sum of the env reward (the slot utility under reward_fn="env")
     for ep in range(episodes):
         learner.set_progress(ep / max(episodes, 1))
         obs, _ = env.reset(seed=seed * 100_000 + ep)
         rollout = Rollout()
-        done, total = False, 0.0
+        done, total, utility = False, 0.0, 0.0
         while not done:
             action, log_prob, value = learner.act(obs)
             next_obs, env_reward, done, _, info = env.step(action)
@@ -281,9 +282,11 @@ def train_mappo(env, learner: _PPOBase, episodes: int, reward_scale: float = 1.0
             rollout.obs.append(obs); rollout.actions.append(action); rollout.log_probs.append(log_prob)
             rollout.rewards.append(reward * reward_scale); rollout.values.append(value); rollout.dones.append(float(done))
             total += info["system_throughput"]
+            utility += env_reward
             obs = next_obs
         batch.append(rollout)
         history.append(total)
+        learner.utility_curve.append(utility)
         if len(batch) == episodes_per_update or ep == episodes - 1:
             learner.update(batch)
             batch = []

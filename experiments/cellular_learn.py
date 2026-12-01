@@ -36,8 +36,9 @@ LEARNERS = {"mappo": SharedMAPPO, "central": CentralPPO, "central_shared": Share
 EVAL_SEED = 0          # the evaluation seed of LA0/LA1, so that references and learners see the same sequences
 
 
-def evaluate_learner(cfg: CellularConfig, drop: int, learner, cqi_mode: str, deterministic: bool) -> dict:
-    env = CellularMARLEnv(cfg, drop, cqi_mode)
+def evaluate_learner(cfg: CellularConfig, drop: int, learner, cqi_mode: str, deterministic: bool,
+                     obs_variant: str = "base") -> dict:
+    env = CellularMARLEnv(cfg, drop, cqi_mode, obs_variant)
     obs, _ = env.reset(seed=EVAL_SEED)
     meter, done = Meter(env.sim), False
     torch.manual_seed(EVAL_SEED)
@@ -72,11 +73,15 @@ def learn_job(job: tuple) -> dict:
 
     gamma is the discount of PPO (default 0.99 of the companion study); gamma = 0 makes the learner maximize the
     expected slot utility, i.e., the objective of the per-slot oracle. objective is the scheduling objective of
-    the slot utility (default pf; E4 also trains with throughput)."""
+    the slot utility (default pf; E4 also trains with throughput). variant (E5b) is "" for the original runs,
+    "v2" for the base observation with the mute share, the utility curve and the saved weights, and "cross" for
+    the observation variant of marl_env with the same additions."""
     drop, delay, speed, key, cqi_mode, episodes, train_len, seed = job[:8]
     gamma = job[8] if len(job) > 8 else 0.99
     objective = job[9] if len(job) > 9 else "pf"
     cluster_size, ues = (job[10], job[11]) if len(job) > 11 else (3, 4)
+    variant = job[12] if len(job) > 12 else ""
+    obs_variant = "cross" if variant == "cross" else "base"
     name = f"d{drop}_delay{delay}_v{speed:g}_{key}_{cqi_mode}_E{episodes}_L{train_len}_s{seed}"
     if gamma != 0.99:
         name += f"_g{gamma:g}"
@@ -84,6 +89,8 @@ def learn_job(job: tuple) -> dict:
         name += f"_{objective}"
     if (cluster_size, ues) != (3, 4):
         name += f"_C{cluster_size}U{ues}"
+    if variant:
+        name += f"_{variant}"
     path = os.path.join(OUT, name + ".json")
     if os.path.exists(path):
         with open(path) as handle:
@@ -92,18 +99,25 @@ def learn_job(job: tuple) -> dict:
     cfg = CellularConfig(cluster_size=cluster_size, ues_per_cell=ues, n_subbands=4, objective=objective,
                          cqi_delay=delay, speed_kmh=speed)
     train_cfg = replace(cfg, episode_len=train_len, warmup_slots=0)
-    env = CellularMARLEnv(train_cfg, drop, cqi_mode)
+    env = CellularMARLEnv(train_cfg, drop, cqi_mode, obs_variant)
     learner = LEARNERS[key](env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=env.n_mcs, seed=seed,
                           gamma=gamma)
     start = time.time()
     curve = train_mappo(env, learner, episodes, reward_scale=1.0, seed=seed + 1, reward_fn="env")
     train_s = time.time() - start
     result = {"job": list(job), "train_seconds": train_s, "curve": curve,
-              "sampled": evaluate_learner(cfg, drop, learner, cqi_mode, deterministic=False),
-              "argmax": evaluate_learner(cfg, drop, learner, cqi_mode, deterministic=True)}
+              "sampled": evaluate_learner(cfg, drop, learner, cqi_mode, False, obs_variant),
+              "argmax": evaluate_learner(cfg, drop, learner, cqi_mode, True, obs_variant)}
     os.makedirs(OUT, exist_ok=True)
+    if variant:
+        result["utility_curve"] = learner.utility_curve
+        os.makedirs(os.path.join(OUT, "models"), exist_ok=True)
+        torch.save({k: m.state_dict() for k, m in vars(learner).items() if isinstance(m, torch.nn.Module)},
+                   os.path.join(OUT, "models", name + ".pt"))
     with open(path + ".tmp", "w") as handle:
         json.dump(result, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(path + ".tmp", path)
     return result
 
@@ -321,6 +335,87 @@ def e5(args) -> None:
         json.dump({"args": vars(args), "summary": summary}, handle, indent=2)
 
 
+E5B_JOBS = os.path.join(os.path.dirname(OUT), "e5b_refs")
+E5B_REFS = ("full_reuse", "greedy_muting", "causal_full_reuse", "causal_greedy")
+
+
+def e5b_refs(job: tuple) -> list[dict]:
+    """job = (drop, delay, speed, cluster_size, ues, policy): one reference with ideal CQI control and the mute share."""
+    drop, delay, speed, c, u, policy = job
+    path = os.path.join(E5B_JOBS, f"d{drop}_delay{delay}_v{speed:g}_C{c}U{u}_{policy}.json")
+    if os.path.exists(path):
+        with open(path) as handle:
+            return json.load(handle)
+    cfg = CellularConfig(cluster_size=c, ues_per_cell=u, n_subbands=4, objective="pf", cqi_delay=delay,
+                         speed_kmh=speed)
+    start = time.time()
+    rows = [{"drop": drop, "C": c, "U": u, "policy": policy, **evaluate_reference(cfg, drop, policy, "ideal")}]
+    rows[0]["seconds"] = time.time() - start
+    os.makedirs(E5B_JOBS, exist_ok=True)
+    with open(path + ".tmp", "w") as handle:
+        json.dump(rows, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(path + ".tmp", path)
+    return rows
+
+
+def e5b_unit(job: tuple) -> list[dict]:
+    if job[0] == "refs":
+        return e5b_refs(job[1:])
+    return learn_rows(job)
+
+
+def e5b_jobs(args) -> tuple[list, list, list, list]:
+    mk = lambda d, e, c, u, v: (d, args.delay, args.speed, "mappo", "ideal", e, args.train_len, 0, args.gamma, "pf",
+                                c, u, v)
+    long = [mk(d, args.long_episodes, 7, u, "v2") for u in (2, 4) for d in range(args.long_drops)]
+    cross = [mk(d, args.episodes, c, u, "cross") for c, u in ((7, 2), (7, 4), (3, 4)) for d in range(args.drops)]
+    rerun = [mk(d, args.episodes, 7, u, "v2") for u in (2, 4) for d in range(args.long_drops)]
+    refs = [("refs", d, args.delay, args.speed, 7, u, p) for u in (2, 4) for d in range(args.drops) for p in E5B_REFS]
+    refs += [("refs", d, args.delay, args.speed, 7, 2, "oracle") for d in range(args.drops)]
+    refs += [("refs", d, args.delay, args.speed, 7, 4, "oracle") for d in range(args.oracle_drops)]
+    return long, cross, rerun, refs
+
+
+def e5b(args) -> None:
+    """E5b: why MAPPO stays at full reuse for C = 7. (1) training budget: MAPPO with --long-episodes on drops
+    0..--long-drops-1; (2) observation: MAPPO with the cross-cell observation on drops 0..--drops-1 for C = 7 and,
+    as a control, for C = 3, U = 4; (0) the mute share of the references (oracle on --oracle-drops drops for U = 4)
+    and of MAPPO with the original observation and budget, retrained with the same seeds (which also checks that
+    the retraining reproduces E5). All with ideal CQI control. The geometric-mean rates are relative to the oracle
+    of E5 (e5_refs/)."""
+    long, cross, rerun, refs = e5b_jobs(args)
+    if run_jobs(e5b_unit, long + cross + rerun + refs, args.workers, args.hours) is None:
+        return
+    summary = {}
+    for c, u in ((7, 2), (7, 4), (3, 4)):
+        oracle = {d: r["log_utility"] for d in range(args.drops)
+                  for r in e5_refs((d, args.delay, args.speed, c, u)) if r["policy"] == "oracle"}
+        rel = lambda d, r: float(100 * np.exp((r["log_utility"] - oracle[d]) / r["n_ues"]))
+        table = {}
+        for j in refs:
+            if (j[4], j[5]) == (c, u):
+                r = e5b_refs(j[1:])[0]
+                table.setdefault(r["policy"], {})[j[1]] = {"geo_rel": rel(j[1], r), "mute_share": r["mute_share"]}
+        for tag, jobs in (("long", long), ("cross", cross), ("rerun", rerun)):
+            for j in jobs:
+                if (j[10], j[11]) == (c, u):
+                    res = learn_job(j)
+                    for how in ("sampled", "argmax"):
+                        table.setdefault(f"mappo_{tag}|{how}", {})[j[0]] = {
+                            "geo_rel": rel(j[0], res[how]), "mute_share": res[how]["mute_share"]}
+        summary[f"C{c}U{u}"] = {k: {str(d): v for d, v in t.items()} for k, t in table.items()}
+        print(f"-- C = {c}, U = {u}: geometric-mean rate / E5 oracle (%), mute share (%); mean over drops")
+        for k, t in table.items():
+            g = np.mean([v["geo_rel"] for v in t.values()])
+            m = 100 * np.mean([v["mute_share"] for v in t.values()])
+            print(f"{k:>24} (n={len(t):2d}): {g:6.1f}  mute {m:5.1f}")
+    name = f"e5b_D{args.drops}_L{args.long_drops}_E{args.long_episodes}_delay{args.delay}_v{args.speed:g}.json"
+    with open(os.path.join(os.path.dirname(OUT), name), "w") as handle:
+        json.dump({"args": vars(args), "summary": summary}, handle, indent=2)
+
+
 def e3_unit(job: tuple) -> list[dict]:
     """A reference job ("refs", drop, delay, speed) or a learner job of learn_job, for one process pool."""
     if job[0] == "refs":
@@ -380,7 +475,7 @@ def e2(args) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("exp", choices=["pilot", "e2", "e3", "e4", "e5"])
+    parser.add_argument("exp", choices=["pilot", "e2", "e3", "e4", "e5", "e5b"])
     parser.add_argument("--drop", type=int, default=0)
     parser.add_argument("--delay", type=int, default=4)
     parser.add_argument("--speed", type=float, default=3.0)
@@ -394,9 +489,12 @@ def main() -> None:
     parser.add_argument("--central-drops", type=int, default=2, help="e5: drops of Central PPO with C = 7")
     parser.add_argument("--central-episodes", type=int, default=600, help="e5: training episodes of Central PPO")
     parser.add_argument("--hours", type=float, default=None, help="e5: time budget; the run resumes from its files")
+    parser.add_argument("--long-episodes", type=int, default=1000, help="e5b: training episodes of the long run")
+    parser.add_argument("--long-drops", type=int, default=5, help="e5b: drops of the long run and the rerun")
+    parser.add_argument("--oracle-drops", type=int, default=3, help="e5b: drops of the oracle mute share, U = 4")
     parser.add_argument("--cqi-modes", nargs="+", default=["ideal", "olla", "learned"])
     args = parser.parse_args()
-    {"pilot": pilot, "e2": e2, "e3": e3, "e4": e4, "e5": e5}[args.exp](args)
+    {"pilot": pilot, "e2": e2, "e3": e3, "e4": e4, "e5": e5, "e5b": e5b}[args.exp](args)
 
 
 if __name__ == "__main__":
