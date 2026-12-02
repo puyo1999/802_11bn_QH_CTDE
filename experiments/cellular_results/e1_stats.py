@@ -121,4 +121,41 @@ if os.path.exists(os.path.join(R, "e1_maxweight_U4_D200_S1.csv")):
           "ratio_median": float(np.median(so[stt > 0] / stt[stt > 0]))}
     out["maxweight"]["stable_load"] = sl
     print("largest stable load per drop:", json.dumps(sl))
+
+    # Threshold at the stable capacity of cluster TDMA: the largest load of the grid at which cluster TDMA keeps every
+    # queue stable on a drop (max-weight run; the drop geometry depends only on the drop index, so it also applies to
+    # the throughput run). Headroom on drops where cluster TDMA is stable versus unstable (max-weight run), and
+    # headroom of the throughput run against the load relative to this stable capacity.
+    thr = {"maxweight_by_tdma_stability": {}, "throughput_by_x": {}}
+    print("\nthreshold at the stable capacity of cluster TDMA")
+    for eta in grid:
+        g = [r for r in m if r["eta"] == eta]
+        e = {}
+        for name, sel in (("stable", lambda r: r["delay_censored_cluster_tdma"] < STABLE),
+                          ("unstable", lambda r: r["delay_censored_cluster_tdma"] >= STABLE)):
+            gg = [r for r in g if sel(r)]
+            e[name] = {"n": len(gg), "H_median": boot(gg, lambda rs: float(np.median(arr(rs, "H"))))}
+        thr["maxweight_by_tdma_stability"][str(eta)] = e
+        print(f"eta {eta:<7g} TDMA stable n {e['stable']['n']:3d} H med {pct(e['stable']['H_median'])} | "
+              f"unstable n {e['unstable']['n']:3d} H med {pct(e['unstable']['H_median'])}")
+    drops = sorted({r["drop"] for r in m})
+    cap_t = dict(zip(drops, stt))
+    xr = [dict(r, x=r["eta"] / cap_t[r["drop"]]) for r in w if cap_t.get(r["drop"], 0) > 0]
+    thr["n_drops_stable_at_lowest_load"] = int(sum(1 for d in drops if cap_t[d] > 0))
+    for lo, hi in ((0, 0.9), (0.9, 1.1), (1.1, 2), (2, 1e9)):
+        g = [r for r in xr if lo <= r["x"] < hi]
+        e = {"n": len(g), "H_median": boot(g, lambda rs: float(np.median(arr(rs, "H")))),
+             "H_gt_1pct_share": float((arr(g, "H") > 0.01).mean())}
+        thr["throughput_by_x"][f"{lo}-{hi:g}"] = e
+        print(f"x {lo}-{hi:g}: n {len(g)} H med {pct(e['H_median'])} share H>1% {100*e['H_gt_1pct_share']:.0f}%")
+    # Stable capacity of cluster TDMA relative to its saturated capacity, eta_TDMA = eta * (rho / eta) per drop.
+    k = {}
+    for r in w:
+        if r["eta"] > 0:
+            k.setdefault(r["drop"], []).append(r["rho"] / r["eta"])
+    st_rel = np.array([cap_t[d] * np.median(k[d]) for d in drops if cap_t[d] > 0 and d in k])
+    thr["stable_capacity_rel_saturated"] = {"median": float(np.median(st_rel)), "p10": float(np.percentile(st_rel, 10)),
+                                            "p90": float(np.percentile(st_rel, 90))}
+    print("stable capacity of cluster TDMA relative to its saturated capacity:", thr["stable_capacity_rel_saturated"])
+    out["threshold"] = thr
 json.dump(out, open(os.path.join(R, "e1_stats.json"), "w"), indent=1)
