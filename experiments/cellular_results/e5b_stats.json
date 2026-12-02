@@ -1,0 +1,234 @@
+{
+ "C7U2": {
+  "check_causal_greedy_same_as_E5": 0.0,
+  "mute_full_reuse": [
+   0.31,
+   0.37
+  ],
+  "mute_greedy_muting": [
+   19.63,
+   2.62
+  ],
+  "mute_causal_full_reuse": [
+   0.31,
+   0.38
+  ],
+  "mute_causal_greedy": [
+   19.59,
+   3.21
+  ],
+  "mute_oracle": [
+   28.08,
+   3.09
+  ],
+  "mute_mappo_long|sampled": [
+   3.17,
+   2.78
+  ],
+  "mute_mappo_long|argmax": [
+   2.62,
+   2.77
+  ],
+  "mute_mappo_cross|sampled": [
+   8.25,
+   3.35
+  ],
+  "mute_mappo_cross|argmax": [
+   7.15,
+   3.28
+  ],
+  "mute_mappo_rerun|sampled": [
+   3.64,
+   3.91
+  ],
+  "mute_mappo_rerun|argmax": [
+   2.12,
+   4.0
+  ],
+  "rerun_minus_E5_argmax": [
+   0.0,
+   0.0
+  ],
+  "long_minus_rerun_argmax": [
+   0.35,
+   0.38
+  ],
+  "long_minus_E5_argmax": [
+   0.35,
+   0.38
+  ],
+  "cross_minus_E5_argmax": [
+   0.36,
+   1.05
+  ],
+  "cross_minus_causal_greedy_argmax": [
+   -7.31,
+   1.85
+  ],
+  "long_minus_causal_greedy_argmax": [
+   -7.79,
+   1.94
+  ],
+  "cross_mute_minus_rerun_mute_argmax": [
+   5.77,
+   6.21
+  ],
+  "rerun_minus_E5_sampled": [
+   0.0,
+   0.0
+  ],
+  "long_minus_rerun_sampled": [
+   0.8,
+   0.45
+  ],
+  "long_minus_E5_sampled": [
+   0.8,
+   0.45
+  ],
+  "cross_minus_E5_sampled": [
+   0.52,
+   0.9
+  ],
+  "cross_minus_causal_greedy_sampled": [
+   -7.81,
+   1.81
+  ],
+  "long_minus_causal_greedy_sampled": [
+   -7.92,
+   1.88
+  ],
+  "cross_mute_minus_rerun_mute_sampled": [
+   5.21,
+   4.49
+  ]
+ },
+ "C7U4": {
+  "check_causal_greedy_same_as_E5": 0.0,
+  "mute_full_reuse": [
+   0.0,
+   0.0
+  ],
+  "mute_greedy_muting": [
+   15.27,
+   2.04
+  ],
+  "mute_causal_full_reuse": [
+   0.0,
+   0.0
+  ],
+  "mute_causal_greedy": [
+   16.09,
+   2.25
+  ],
+  "mute_oracle": [
+   24.99,
+   6.87
+  ],
+  "mute_mappo_long|sampled": [
+   0.56,
+   0.64
+  ],
+  "mute_mappo_long|argmax": [
+   0.11,
+   0.22
+  ],
+  "mute_mappo_cross|sampled": [
+   2.75,
+   2.17
+  ],
+  "mute_mappo_cross|argmax": [
+   1.61,
+   2.07
+  ],
+  "mute_mappo_rerun|sampled": [
+   1.33,
+   1.56
+  ],
+  "mute_mappo_rerun|argmax": [
+   0.02,
+   0.04
+  ],
+  "rerun_minus_E5_argmax": [
+   0.0,
+   0.0
+  ],
+  "long_minus_rerun_argmax": [
+   0.23,
+   0.27
+  ],
+  "long_minus_E5_argmax": [
+   0.23,
+   0.27
+  ],
+  "cross_minus_E5_argmax": [
+   1.04,
+   0.51
+  ],
+  "cross_minus_causal_greedy_argmax": [
+   -6.12,
+   1.96
+  ],
+  "long_minus_causal_greedy_argmax": [
+   -7.66,
+   3.97
+  ],
+  "cross_mute_minus_rerun_mute_argmax": [
+   1.71,
+   4.7
+  ],
+  "rerun_minus_E5_sampled": [
+   0.0,
+   0.0
+  ],
+  "long_minus_rerun_sampled": [
+   2.0,
+   0.41
+  ],
+  "long_minus_E5_sampled": [
+   2.0,
+   0.41
+  ],
+  "cross_minus_E5_sampled": [
+   0.82,
+   0.43
+  ],
+  "cross_minus_causal_greedy_sampled": [
+   -8.88,
+   1.96
+  ],
+  "long_minus_causal_greedy_sampled": [
+   -8.58,
+   3.81
+  ],
+  "cross_mute_minus_rerun_mute_sampled": [
+   1.32,
+   3.07
+  ]
+ },
+ "C3U4": {
+  "cross_minus_E5_argmax": [
+   0.37,
+   0.26
+  ],
+  "cross_argmax": [
+   95.57,
+   2.12
+  ],
+  "E5_mappo_argmax": [
+   95.2,
+   2.31
+  ],
+  "cross_minus_E5_sampled": [
+   0.23,
+   0.22
+  ],
+  "cross_sampled": [
+   93.12,
+   1.99
+  ],
+  "E5_mappo_sampled": [
+   92.9,
+   2.08
+  ]
+ }
+}
