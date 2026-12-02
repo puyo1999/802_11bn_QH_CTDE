@@ -30,6 +30,7 @@ import numpy as np
 
 from src.cellular import cqi
 from src.cellular.linkadapt import LinkAdapter, estimated_rx, genie_cqi
+from src.cellular.oracle import subband_values
 from src.cellular.sim import CellularConfig, CellularSim
 
 CQI_MODES = ("learned", "olla", "ideal")
@@ -37,12 +38,16 @@ OBS_VARIANTS = ("base", "cross")
 
 
 class CellularMARLEnv:
-    def __init__(self, cfg: CellularConfig, drop: int, cqi_mode: str = "ideal", obs_variant: str = "base"):
+    def __init__(self, cfg: CellularConfig, drop: int, cqi_mode: str = "ideal", obs_variant: str = "base",
+                 agent_rewards: bool = False):
         if cqi_mode not in CQI_MODES:
             raise ValueError(f"cqi_mode must be one of {CQI_MODES}")
         if obs_variant not in OBS_VARIANTS:
             raise ValueError(f"obs_variant must be one of {OBS_VARIANTS}")
         self.obs_variant = obs_variant
+        if agent_rewards and cqi_mode != "ideal":
+            raise ValueError("the difference reward assumes ideal CQI control")
+        self.agent_rewards = agent_rewards
         self.cfg, self.drop, self.cqi_mode = cfg, drop, cqi_mode
         self.sim = CellularSim(cfg, drop_seed=drop)
         sim = self.sim
@@ -121,9 +126,30 @@ class CellularMARLEnv:
     def step(self, action: np.ndarray):
         targets, learned = self.targets_from_action(action)
         cqis = self.cqis_for(targets, learned)
+        agent_rewards = self.difference_rewards(targets) if self.agent_rewards else None
         out = self.sim.step(targets, cqis)
         if self.adapter is not None:
             self.adapter.update(targets, cqis, out["success"])
         reward = out["utility"] / self.n_aps
         info = {"system_throughput": out["throughput"], "targets": targets, "cqis": cqis, "out": out}
+        if agent_rewards is not None:
+            info["agent_rewards"] = agent_rewards
+            info["subband_utility_check"] = self._last_values
         return self._obs(), reward, self.sim.done, False, info
+
+    def difference_rewards(self, targets: np.ndarray) -> np.ndarray:
+        """(n_aps,) difference reward of agent (c, b) under ideal CQI control: the utility of subband b with the
+        chosen targets minus the utility with cell c silent on b and the other targets unchanged, i.e., the
+        weighted rate of its own link minus the weighted rate that its interference costs the other links. Computed
+        from the channel of the slot before the step, as the step itself evaluates it."""
+        sim = self.sim
+        rx, w, backlog = sim.rx_power(), sim.weights(), sim.backlog_now()
+        out = np.zeros((self.C, self.B))
+        self._last_values = np.zeros(self.B)
+        for b in range(self.B):
+            combos = np.repeat(targets[:, b][None, :], self.C + 1, axis=0)
+            combos[np.arange(1, self.C + 1), np.arange(self.C)] = -1
+            values = subband_values(sim, rx, b, combos, w, backlog)[0]
+            out[:, b] = values[0] - values[1:]
+            self._last_values[b] = values[0]
+        return out.reshape(-1).astype(np.float32)                                  # agent order k * B + b

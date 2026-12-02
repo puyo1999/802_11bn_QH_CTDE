@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from cellular_gap import Meter, decide, run_jobs                     # noqa: E402
-from src.agents.mappo import CentralPPO, SharedCentralPPO, SharedMAPPO, train_mappo   # noqa: E402
+from src.agents.mappo import CentralPPO, SharedCentralPPO, SharedMAPPO, SharedMAPPOX, train_mappo   # noqa: E402
 from src.cellular.linkadapt import LinkAdapter                       # noqa: E402
 from src.cellular.marl_env import CellularMARLEnv                    # noqa: E402
 from src.cellular.sim import CellularConfig, CellularSim             # noqa: E402
@@ -82,6 +82,10 @@ def learn_job(job: tuple) -> dict:
     cluster_size, ues = (job[10], job[11]) if len(job) > 11 else (3, 4)
     variant = job[12] if len(job) > 12 else ""
     obs_variant = "cross" if variant == "cross" else "base"
+    # E5c training variants of MAPPO: (learner options, episodes per update, reward)
+    e5c = {"batch8": ({}, 8, "env"), "ent": ({"entropy_decay": False, "entropy_coef": 0.05}, 1, "env"),
+           "pa": ({"per_agent_ratio": True}, 1, "env"), "diff": ({"agent_rewards": True}, 1, "agents")}
+    opts, per_update, reward_fn = e5c.get(variant, ({}, 1, "env"))
     name = f"d{drop}_delay{delay}_v{speed:g}_{key}_{cqi_mode}_E{episodes}_L{train_len}_s{seed}"
     if gamma != 0.99:
         name += f"_g{gamma:g}"
@@ -99,11 +103,13 @@ def learn_job(job: tuple) -> dict:
     cfg = CellularConfig(cluster_size=cluster_size, ues_per_cell=ues, n_subbands=4, objective=objective,
                          cqi_delay=delay, speed_kmh=speed)
     train_cfg = replace(cfg, episode_len=train_len, warmup_slots=0)
-    env = CellularMARLEnv(train_cfg, drop, cqi_mode, obs_variant)
-    learner = LEARNERS[key](env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=env.n_mcs, seed=seed,
-                          gamma=gamma)
+    env = CellularMARLEnv(train_cfg, drop, cqi_mode, obs_variant, agent_rewards=reward_fn == "agents")
+    cls = SharedMAPPOX if variant in e5c else LEARNERS[key]
+    learner = cls(env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=env.n_mcs, seed=seed,
+                  gamma=gamma, **opts)
     start = time.time()
-    curve = train_mappo(env, learner, episodes, reward_scale=1.0, seed=seed + 1, reward_fn="env")
+    curve = train_mappo(env, learner, episodes, reward_scale=1.0, seed=seed + 1, reward_fn=reward_fn,
+                        episodes_per_update=per_update)
     train_s = time.time() - start
     result = {"job": list(job), "train_seconds": train_s, "curve": curve,
               "sampled": evaluate_learner(cfg, drop, learner, cqi_mode, False, obs_variant),
@@ -416,6 +422,40 @@ def e5b(args) -> None:
         json.dump({"args": vars(args), "summary": summary}, handle, indent=2)
 
 
+E5C_VARIANTS = ("batch8", "ent", "pa", "diff")
+
+
+def e5c(args) -> None:
+    """E5c: training variants of MAPPO for C = 7 (SharedMAPPOX): eight episodes per update (batch8), a constant
+    entropy coefficient of 0.05 (ent), the per-agent PPO ratio (pa), and the per-agent ratio with the difference
+    reward and a per-agent critic (diff), each with --long-episodes episodes on drops 0..--drops-1. Compared with
+    the long run of E5b (same episodes, drops and seeds) and with causal greedy muting."""
+    jobs = [(d, args.delay, args.speed, "mappo", "ideal", args.long_episodes, args.train_len, 0, args.gamma, "pf",
+             7, u, v) for v in E5C_VARIANTS for u in (2, 4) for d in range(args.drops)]
+    if run_jobs(e5b_unit, jobs, args.workers, args.hours) is None:
+        return
+    summary = {}
+    for u in (2, 4):
+        oracle = {d: r["log_utility"] for d in range(args.drops)
+                  for r in e5_refs((d, args.delay, args.speed, 7, u)) if r["policy"] == "oracle"}
+        rel = lambda d, r: float(100 * np.exp((r["log_utility"] - oracle[d]) / r["n_ues"]))
+        table = {}
+        for j in jobs:
+            if j[11] == u:
+                res = learn_job(j)
+                for how in ("sampled", "argmax"):
+                    table.setdefault(f"{j[12]}|{how}", {})[str(j[0])] = {
+                        "geo_rel": rel(j[0], res[how]), "mute_share": res[how]["mute_share"]}
+        summary[f"C7U{u}"] = table
+        print(f"-- C = 7, U = {u}: geometric-mean rate / E5 oracle (%), mute share (%); mean over drops")
+        for k, t in table.items():
+            print(f"{k:>16}: {np.mean([v['geo_rel'] for v in t.values()]):6.1f}  "
+                  f"mute {100 * np.mean([v['mute_share'] for v in t.values()]):5.1f}")
+    name = f"e5c_D{args.drops}_E{args.long_episodes}_delay{args.delay}_v{args.speed:g}.json"
+    with open(os.path.join(os.path.dirname(OUT), name), "w") as handle:
+        json.dump({"args": vars(args), "summary": summary}, handle, indent=2)
+
+
 def e3_unit(job: tuple) -> list[dict]:
     """A reference job ("refs", drop, delay, speed) or a learner job of learn_job, for one process pool."""
     if job[0] == "refs":
@@ -475,7 +515,7 @@ def e2(args) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("exp", choices=["pilot", "e2", "e3", "e4", "e5", "e5b"])
+    parser.add_argument("exp", choices=["pilot", "e2", "e3", "e4", "e5", "e5b", "e5c"])
     parser.add_argument("--drop", type=int, default=0)
     parser.add_argument("--delay", type=int, default=4)
     parser.add_argument("--speed", type=float, default=3.0)
@@ -494,7 +534,7 @@ def main() -> None:
     parser.add_argument("--oracle-drops", type=int, default=3, help="e5b: drops of the oracle mute share, U = 4")
     parser.add_argument("--cqi-modes", nargs="+", default=["ideal", "olla", "learned"])
     args = parser.parse_args()
-    {"pilot": pilot, "e2": e2, "e3": e3, "e4": e4, "e5": e5, "e5b": e5b}[args.exp](args)
+    {"pilot": pilot, "e2": e2, "e3": e3, "e4": e4, "e5": e5, "e5b": e5b, "e5c": e5c}[args.exp](args)
 
 
 if __name__ == "__main__":
