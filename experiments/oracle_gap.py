@@ -37,7 +37,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.agents.mappo import MAPPO, CentralPPO, collect_teacher_data, train_mappo
+from src.agents.mappo import MAPPO, CentralPPO, ClockObs, collect_teacher_data, train_mappo
 from src.config import load_config
 from src.config.schema import ExperimentConfig
 from src.envs.env_factory import make_env
@@ -90,7 +90,7 @@ def run_episode(env, act, observe, seed: int) -> tuple[float, float]:
 
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
-              "teacher", "teacher_coef", "teacher_decay")
+              "teacher", "teacher_coef", "teacher_decay", "clock_period")
 
 
 def job_name(job: tuple) -> str:
@@ -126,10 +126,13 @@ def run_job(args, job: tuple) -> list[dict]:
     else:
         key, mcs = job[4:]
         _, cls = LEARNERS[key]
-        wrap = MCS_CONTROL[mcs] or (lambda e: e)
+        mcs_wrap = MCS_CONTROL[mcs] or (lambda e: e)
+        period = env.n_aps if args.clock_period < 0 else args.clock_period
+        wrap = (lambda e: ClockObs(mcs_wrap(e), period)) if period > 0 else mcs_wrap
+        obs_dim = env.obs_dim + period if period > 0 else env.obs_dim
         # With link adaptation the learner only picks STA / mute: a single dummy MCS output.
         n_mcs = env.mcs_table.n_mcs if mcs == "learned" else 1
-        learner = cls(env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
+        learner = cls(obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
                       gamma=args.gamma, entropy_floor=args.entropy_floor,
                       teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay)
         train_env = wrap(make_oracle_env(args, topo, load))
@@ -196,6 +199,9 @@ def main() -> None:
     parser.add_argument("--bc-epochs", type=int, default=20)
     parser.add_argument("--teacher-coef", type=float, default=0.0,
                         help="weight of the imitation term during PPO (0 = none)")
+    parser.add_argument("--clock-period", type=int, default=0,
+                        help="append a one-hot slot phase (step mod period) to every AP's observation "
+                             "(ClockObs, a shared TSF timer: 0 bits of messages); 0 = off, -1 = number of APs")
     parser.add_argument("--teacher-decay", type=float, default=0.5,
                         help="fraction of training over which the imitation weight decays to 0")
     args = parser.parse_args()
