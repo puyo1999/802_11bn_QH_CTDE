@@ -1,0 +1,164 @@
+{
+  "config": {
+    "config": "configs/qh_ctde.yaml",
+    "topos": [
+      "T5",
+      "T6"
+    ],
+    "topology_file": "configs/topologies.yaml",
+    "loads": [
+      5.0
+    ],
+    "seeds": 2,
+    "episode_len": 200,
+    "learners": [
+      "central"
+    ],
+    "mcs": [
+      "genie"
+    ],
+    "fading": "none",
+    "fading_rho": 0.0,
+    "episodes": 400,
+    "episodes_per_update": 4,
+    "workers": 4,
+    "quick": false,
+    "causal_oracle": true,
+    "gamma": 0.99,
+    "entropy_floor": 0.0,
+    "teacher": "causal",
+    "bc_episodes": 0,
+    "bc_epochs": 20,
+    "teacher_coef": 0.0,
+    "teacher_decay": 0.5
+  },
+  "policies": [
+    "random",
+    "greedy",
+    "round_robin",
+    "oracle",
+    "co_tdma",
+    "exact_oracle",
+    "causal_oracle",
+    "central+genie/argmax",
+    "central+genie/sampled"
+  ],
+  "results": {
+    "5.0": {
+      "T5": {
+        "arrival_bound": 5074.5,
+        "random": {
+          "mean": 375.0,
+          "std": 58.0,
+          "ratio_to_oracle": 0.08067918951237368,
+          "ratio_std": 0.012419068926671696
+        },
+        "greedy": {
+          "mean": 1000.0,
+          "std": 15.0,
+          "ratio_to_oracle": 0.21517199861254405,
+          "ratio_std": 0.003389586228110572
+        },
+        "round_robin": {
+          "mean": 1006.0,
+          "std": 7.0,
+          "ratio_to_oracle": 0.21646171967870725,
+          "ratio_std": 0.0016692019405864372
+        },
+        "oracle": {
+          "mean": 1168.0,
+          "std": 9.0,
+          "ratio_to_oracle": 0.2513195137755747,
+          "ratio_std": 0.0021257919953124177
+        },
+        "co_tdma": {
+          "mean": 4147.5,
+          "std": 18.5,
+          "ratio_to_oracle": 0.8924187809536297,
+          "ratio_std": 0.0046527091411162624
+        },
+        "exact_oracle": {
+          "mean": 4647.5,
+          "std": 3.5,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "causal_oracle": {
+          "mean": 4665.0,
+          "std": 3.0,
+          "ratio_to_oracle": 1.003765548460863,
+          "ratio_std": 0.00011042053138521357
+        },
+        "central+genie/argmax": {
+          "mean": 1357.5,
+          "std": 304.5,
+          "ratio_to_oracle": 0.292142030526624,
+          "ratio_std": 0.06573910642428041
+        },
+        "central+genie/sampled": {
+          "mean": 2927.5,
+          "std": 59.5,
+          "ratio_to_oracle": 0.6299185517789418,
+          "ratio_std": 0.013276969323555987
+        }
+      },
+      "T6": {
+        "arrival_bound": 7106.0,
+        "random": {
+          "mean": 340.5,
+          "std": 7.5,
+          "ratio_to_oracle": 0.06987245071959622,
+          "ratio_std": 0.0017324875520087282
+        },
+        "greedy": {
+          "mean": 713.5,
+          "std": 22.5,
+          "ratio_to_oracle": 0.14639235613759863,
+          "ratio_std": 0.004211286178750884
+        },
+        "round_robin": {
+          "mean": 1367.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.28049871541277316,
+          "ratio_std": 0.0007770047518359247
+        },
+        "oracle": {
+          "mean": 2179.5,
+          "std": 3.5,
+          "ratio_to_oracle": 0.44721994861651093,
+          "ratio_std": 0.00195700611599936
+        },
+        "co_tdma": {
+          "mean": 4422.0,
+          "std": 52.0,
+          "ratio_to_oracle": 0.9073335152217903,
+          "ratio_std": 0.008156560489279985
+        },
+        "exact_oracle": {
+          "mean": 4873.5,
+          "std": 13.5,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "causal_oracle": {
+          "mean": 4983.5,
+          "std": 6.5,
+          "ratio_to_oracle": 1.0225751995089012,
+          "ratio_std": 0.0014988745651729474
+        },
+        "central+genie/argmax": {
+          "mean": 2334.0,
+          "std": 359.0,
+          "ratio_to_oracle": 0.47912432076029376,
+          "ratio_std": 0.07499090557715482
+        },
+        "central+genie/sampled": {
+          "mean": 3187.5,
+          "std": 267.5,
+          "ratio_to_oracle": 0.653900370597731,
+          "ratio_std": 0.05307732533024123
+        }
+      }
+    }
+  }
+}

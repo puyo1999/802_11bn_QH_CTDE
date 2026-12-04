@@ -184,7 +184,7 @@ class _PPOBase:
                 nn.utils.clip_grad_norm_(self.params, 0.5)
                 self.optimizer.step()
         return {"actor_loss": actor_loss.item(), "critic_loss": critic_loss.item(), "entropy": entropy.mean().item(),
-                "imitation_loss": float(imitation)}
+                "imitation_loss": float(imitation.detach())}
 
 
 class MAPPO(_PPOBase):
