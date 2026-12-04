@@ -12,6 +12,13 @@ with allow_mute=True so learners can stay silent, and with a fixed Poisson rate 
     python experiments/oracle_gap.py --learners mappo central --loads 5.0 --topos T3 T6
     python experiments/oracle_gap.py --mcs arf genie        # learners pick STA/mute only; MCS by ARF / genie
     python experiments/oracle_gap.py --quick               # smoke run
+
+Diagnostics and oracle-teacher distillation for the optimization gap (use a separate --out per setting,
+because finished jobs are cached by name):
+
+    python experiments/oracle_gap.py --causal-oracle ...                 # adds the causal oracle baseline
+    python experiments/oracle_gap.py --gamma 0.5 --entropy-floor 0.2 ... # PPO diagnostics
+    python experiments/oracle_gap.py --bc-episodes 50 --teacher-coef 1.0 --teacher-decay 0.5 ...
     python experiments/oracle_gap.py --topology-file configs/topologies_random.yaml --topos group:stage1
 """
 from __future__ import annotations
@@ -30,13 +37,14 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.agents.mappo import MAPPO, CentralPPO, train_mappo
+from src.agents.mappo import MAPPO, CentralPPO, collect_teacher_data, train_mappo
 from src.config import load_config
 from src.config.schema import ExperimentConfig
 from src.envs.env_factory import make_env
 from src.envs.mcs_control import MCS_CONTROL
 from src.envs.topology_registry import get_registry
 from src.training.baseline_policies import BaselinePolicy
+from src.training.oracle_policy import exact_oracle_actions
 
 BASELINES = ["random", "greedy", "round_robin", "oracle", "co_tdma", "exact_oracle"]
 LEARNERS = {"mappo": ("MAPPO (0-bit)", MAPPO), "central": ("CentralPPO (∞-bit)", CentralPPO)}
@@ -44,6 +52,7 @@ REFERENCE = "exact_oracle"
 LABELS = {
     "random": "Random", "greedy": "Greedy (ARF)", "round_robin": "Round-robin (ARF)",
     "oracle": "All-transmit SINR heuristic", "co_tdma": "Co-TDMA", "exact_oracle": "Exact oracle",
+    "causal_oracle": "Causal oracle",
 }
 MCS_LABELS = {"learned": "", "arf": " + ARF MCS", "genie": " + genie MCS"}
 
@@ -80,6 +89,10 @@ def run_episode(env, act, observe, seed: int) -> tuple[float, float]:
     return total, bound
 
 
+TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
+              "teacher", "teacher_coef", "teacher_decay")
+
+
 def job_name(job: tuple) -> str:
     return "_".join(str(part) for part in job)
 
@@ -107,7 +120,7 @@ def run_job(args, job: tuple) -> list[dict]:
                      "throughput": thp, "arrival_bound": bound})
 
     if kind == "baselines":
-        for name in BASELINES:
+        for name in BASELINES + (["causal_oracle"] if args.causal_oracle else []):
             policy = BaselinePolicy(name, seed=eval_seed)
             record(name, *run_episode(env, lambda o, p=policy: p.act(env), policy.observe, eval_seed))
     else:
@@ -116,12 +129,22 @@ def run_job(args, job: tuple) -> list[dict]:
         wrap = MCS_CONTROL[mcs] or (lambda e: e)
         # With link adaptation the learner only picks STA / mute: a single dummy MCS output.
         n_mcs = env.mcs_table.n_mcs if mcs == "learned" else 1
-        learner = cls(env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed)
+        learner = cls(env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
+                      gamma=args.gamma, entropy_floor=args.entropy_floor,
+                      teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay)
+        train_env = wrap(make_oracle_env(args, topo, load))
+        reward_scale = 1.0 / (10.0 * env.n_aps)
+        teacher = lambda e: exact_oracle_actions(e, causal=(args.teacher == "causal"))
         start = time.time()
-        curve = train_mappo(wrap(make_oracle_env(args, topo, load)), learner, args.episodes,
-                            reward_scale=1.0 / (10.0 * env.n_aps), seed=seed,
-                            episodes_per_update=args.episodes_per_update)
-        extra = {"train_seconds": time.time() - start, "curve": curve}
+        if args.bc_episodes > 0:
+            data = collect_teacher_data(train_env, teacher, args.bc_episodes, reward_scale, args.gamma, seed)
+            extra["bc_loss"] = learner.pretrain(data["obs"], data["actions"], data["returns"], epochs=args.bc_epochs)
+            extra["teacher_throughput"] = data["throughput"]
+        curve = train_mappo(train_env, learner, args.episodes, reward_scale=reward_scale, seed=seed,
+                            episodes_per_update=args.episodes_per_update,
+                            teacher=teacher if args.teacher_coef > 0 else None)
+        extra.update({"train_seconds": time.time() - start, "curve": curve,
+                      "train_config": {k: getattr(args, k) for k in TRAIN_KEYS}})
         eval_env = wrap(env)
         for mode in ("argmax", "sampled"):
             torch.manual_seed(eval_seed)
@@ -161,6 +184,20 @@ def main() -> None:
     parser.add_argument("--out", default="experiments/oracle_gap_results_envv2")
     parser.add_argument("--workers", type=int, default=os.cpu_count())
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--causal-oracle", action="store_true",
+                        help="also run the causal oracle (exact search on pre-arrival queues) as a baseline")
+    parser.add_argument("--gamma", type=float, default=0.99, help="PPO discount factor")
+    parser.add_argument("--entropy-floor", type=float, default=0.0,
+                        help="entropy bonus never decays below this fraction of its start value")
+    parser.add_argument("--teacher", default="causal", choices=["causal", "genie"],
+                        help="oracle used as the distillation teacher (causal: pre-arrival queues)")
+    parser.add_argument("--bc-episodes", type=int, default=0,
+                        help="teacher episodes for behavior-cloning pre-training (0 = none)")
+    parser.add_argument("--bc-epochs", type=int, default=20)
+    parser.add_argument("--teacher-coef", type=float, default=0.0,
+                        help="weight of the imitation term during PPO (0 = none)")
+    parser.add_argument("--teacher-decay", type=float, default=0.5,
+                        help="fraction of training over which the imitation weight decays to 0")
     args = parser.parse_args()
     if args.quick:
         args.topos, args.loads, args.seeds, args.episode_len, args.episodes = ["T3", "T6"], [1.0], 1, 50, 8

@@ -152,10 +152,15 @@ def link_tables(env, harsh: bool):
     return signal, interference, blocks
 
 
-def exact_oracle_actions(env) -> np.ndarray:
-    """모든 (STA | mute) 조합을 numpy 로 한 번에 평가한다. exact_oracle_actions_reference 와 같은 해."""
+def exact_oracle_actions(env, causal: bool = False) -> np.ndarray:
+    """모든 (STA | mute) 조합을 numpy 로 한 번에 평가한다. exact_oracle_actions_reference 와 같은 해.
+
+    causal=True 이면 이번 슬롯 도착(peek_arrivals)을 보지 않고 도착 전 큐 q(t) 만으로 고른다.
+    학습자가 관측하는 정보와 같으므로 genie 몫을 분리하는 기준이자, 증류용 교사 라벨로 쓴다.
+    """
     harsh = prospective_harsh(env)
-    queues = np.clip(env.queues() + env.peek_arrivals(), 0, env.queue_max_size)
+    queues = env.queues() if causal else env.queues() + env.peek_arrivals()
+    queues = np.clip(queues, 0, env.queue_max_size)
     options = [[-1] + [k for k in range(len(env.topo.sta_positions[i])) if queues[i, k] > 0]
                for i in range(env.n_aps)]
     combos = np.array(list(itertools.product(*options)), dtype=np.int64)       # (C, N)

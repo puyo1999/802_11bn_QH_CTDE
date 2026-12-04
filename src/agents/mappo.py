@@ -48,6 +48,7 @@ class Rollout:
     rewards: list = field(default_factory=list)
     values: list = field(default_factory=list)
     dones: list = field(default_factory=list)
+    teacher: list = field(default_factory=list)  # optional teacher actions (same layout as actions)
 
 
 class _PPOBase:
@@ -56,13 +57,20 @@ class _PPOBase:
     def __init__(self, obs_dim: int, n_aps: int, k_stas: int, valid_sta_counts: list[int], *,
                  allow_mute: bool = True, n_mcs: int = 16, hidden_dim: int = 128, lr: float = 3e-4,
                  gamma: float = 0.99, gae_lambda: float = 0.95, clip: float = 0.2, epochs: int = 4,
-                 minibatches: int = 4, entropy_coef: float = 0.01, seed: int = 0, device: str = "cpu"):
+                 minibatches: int = 4, entropy_coef: float = 0.01, seed: int = 0, device: str = "cpu",
+                 entropy_floor: float = 0.0, teacher_coef: float = 0.0, teacher_decay: float = 0.5):
         torch.manual_seed(seed)
         self.n_aps, self.k_stas, self.n_mcs = n_aps, k_stas, n_mcs
         self.allow_mute = allow_mute
         self.gamma, self.gae_lambda, self.clip = gamma, gae_lambda, clip
         self.epochs, self.minibatches = epochs, minibatches
         self.entropy_coef = self.entropy_coef_start = entropy_coef
+        # entropy_floor: the entropy bonus decays linearly but never below entropy_floor * start.
+        self.entropy_floor = entropy_floor
+        # teacher_coef: weight of the imitation term -log pi(teacher action | o) in the PPO loss;
+        # it decays linearly to 0 over the first teacher_decay fraction of training.
+        self.teacher_coef = self.teacher_coef_start = teacher_coef
+        self.teacher_decay = teacher_decay
         self.lr_start = lr
         self.device = torch.device(device)
         self.n_sta_actions = k_stas + 1 if allow_mute else k_stas
@@ -85,7 +93,46 @@ class _PPOBase:
         """Linear annealing of the learning rate and entropy bonus over training (frac in [0, 1])."""
         for group in self.optimizer.param_groups:
             group["lr"] = self.lr_start * max(1.0 - frac, 0.05)
-        self.entropy_coef = self.entropy_coef_start * max(1.0 - frac, 0.0)
+        self.entropy_coef = self.entropy_coef_start * max(1.0 - frac, self.entropy_floor)
+        decay = max(self.teacher_decay, 1e-9)
+        self.teacher_coef = self.teacher_coef_start * max(1.0 - frac / decay, 0.0)
+
+    def _teacher_actions(self, teacher: list, n: int) -> torch.Tensor:
+        """Teacher actions as (n, n_aps, 2); MCS labels are clipped to the learner's MCS head."""
+        t = torch.as_tensor(np.asarray(teacher).reshape(n, self.n_aps, 2), dtype=torch.long, device=self.device)
+        t[..., 1] = t[..., 1].clamp(max=self.n_mcs - 1)
+        return t
+
+    def imitation_loss(self, obs: torch.Tensor, teacher: torch.Tensor) -> torch.Tensor:
+        """Mean negative log-likelihood of the teacher's joint action (teacher-forced for CentralPPO)."""
+        log_probs, _ = self._evaluate(obs, teacher)
+        return -log_probs.mean()
+
+    def pretrain(self, obs: np.ndarray, teacher: np.ndarray, returns: np.ndarray | None = None,
+                 epochs: int = 20, batch_size: int = 256) -> list[float]:
+        """Behavior cloning on teacher-labelled states; optionally fits the critic to `returns`.
+
+        Returns the imitation loss of every epoch (mean over minibatches)."""
+        n = len(obs)
+        obs_t = torch.as_tensor(np.asarray(obs), dtype=torch.float32, device=self.device)
+        teacher_t = self._teacher_actions(teacher, n)
+        returns_t = None if returns is None else torch.as_tensor(np.asarray(returns), dtype=torch.float32,
+                                                                 device=self.device)
+        history = []
+        for _ in range(epochs):
+            losses = []
+            for idx in torch.randperm(n, device=self.device).split(batch_size):
+                loss = self.imitation_loss(obs_t[idx], teacher_t[idx])
+                losses.append(loss.item())
+                if returns_t is not None:
+                    value = self.critic(obs_t[idx].reshape(len(idx), -1)).squeeze(-1)
+                    loss = loss + 0.5 * (value - returns_t[idx]).pow(2).mean()
+                self.optimizer.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(self.params, 0.5)
+                self.optimizer.step()
+            history.append(float(np.mean(losses)))
+        return history
 
     @torch.no_grad()
     def act(self, obs: np.ndarray, deterministic: bool = False) -> tuple[np.ndarray, float, float]:
@@ -95,7 +142,8 @@ class _PPOBase:
         return actions[0].reshape(-1).cpu().numpy().astype(np.int32), float(log_prob), float(value)
 
     def update(self, rollouts: list[Rollout]) -> dict[str, float]:
-        obs, actions, old_log_probs, advs, returns = [], [], [], [], []
+        obs, actions, old_log_probs, advs, returns, teacher = [], [], [], [], [], []
+        use_teacher = self.teacher_coef > 0 and all(len(r.teacher) == len(r.obs) for r in rollouts)
         for rollout in rollouts:
             rewards = np.asarray(rollout.rewards, dtype=np.float32)
             values = np.asarray(rollout.values + [0.0], dtype=np.float32)
@@ -107,6 +155,8 @@ class _PPOBase:
                 adv[t] = gae
             obs.extend(rollout.obs); actions.extend(rollout.actions); old_log_probs.extend(rollout.log_probs)
             advs.append(adv); returns.append(adv + values[:-1])
+            if use_teacher:
+                teacher.extend(rollout.teacher)
 
         n = len(obs)
         obs = torch.as_tensor(np.asarray(obs), dtype=torch.float32, device=self.device)
@@ -115,6 +165,8 @@ class _PPOBase:
         adv_t = torch.as_tensor(np.concatenate(advs), device=self.device)
         adv_t = (adv_t - adv_t.mean()) / (adv_t.std() + 1e-8)
         returns_t = torch.as_tensor(np.concatenate(returns), device=self.device)
+        teacher_t = self._teacher_actions(teacher, n) if use_teacher else None
+        imitation = torch.zeros(())
 
         for _ in range(self.epochs):
             for idx in torch.randperm(n, device=self.device).chunk(self.minibatches):
@@ -124,11 +176,15 @@ class _PPOBase:
                 actor_loss = -torch.min(ratio * adv_t[idx], clipped * adv_t[idx]).mean()
                 critic_loss = (self.critic(obs[idx].reshape(len(idx), -1)).squeeze(-1) - returns_t[idx]).pow(2).mean()
                 loss = actor_loss + 0.5 * critic_loss - self.entropy_coef * entropy.mean()
+                if teacher_t is not None:
+                    imitation = self.imitation_loss(obs[idx], teacher_t[idx])
+                    loss = loss + self.teacher_coef * imitation
                 self.optimizer.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.params, 0.5)
                 self.optimizer.step()
-        return {"actor_loss": actor_loss.item(), "critic_loss": critic_loss.item(), "entropy": entropy.mean().item()}
+        return {"actor_loss": actor_loss.item(), "critic_loss": critic_loss.item(), "entropy": entropy.mean().item(),
+                "imitation_loss": float(imitation)}
 
 
 class MAPPO(_PPOBase):
@@ -265,16 +321,48 @@ class ClockObs:
         return self._augment(obs), reward, done, truncated, info
 
 
+def collect_teacher_data(env, teacher, episodes: int, reward_scale: float = 1.0, gamma: float = 0.99,
+                         seed: int = 0) -> dict:
+    """Runs the teacher policy and records (obs, teacher action, discounted return) for behavior cloning.
+
+    `teacher(env)` returns the flat joint action for the env's current state. Episode seeds start at
+    seed * 100_000 + 50_000, apart from the PPO training seeds of `train_mappo`."""
+    obs_all, act_all, ret_all, totals = [], [], [], []
+    for ep in range(episodes):
+        obs, _ = env.reset(seed=seed * 100_000 + 50_000 + ep)
+        done, rewards, total = False, [], 0.0
+        while not done:
+            action = np.asarray(teacher(env), dtype=np.int32)
+            obs_all.append(obs); act_all.append(action)
+            obs, _, done, _, info = env.step(action)
+            rewards.append(info["system_throughput"] * reward_scale)
+            total += info["system_throughput"]
+        ret, returns = 0.0, []
+        for r in reversed(rewards):
+            ret = r + gamma * ret
+            returns.append(ret)
+        ret_all.extend(reversed(returns))
+        totals.append(total)
+    return {"obs": np.asarray(obs_all, dtype=np.float32), "actions": np.asarray(act_all),
+            "returns": np.asarray(ret_all, dtype=np.float32), "throughput": totals}
+
+
 def train_mappo(env, learner: _PPOBase, episodes: int, reward_scale: float = 1.0, seed: int = 0,
-                reward_fn: str = "throughput", episodes_per_update: int = 1) -> list[float]:
-    """Collects `episodes_per_update` on-policy episodes per PPO update. Returns per-episode throughput."""
+                reward_fn: str = "throughput", episodes_per_update: int = 1, teacher=None) -> list[float]:
+    """Collects `episodes_per_update` on-policy episodes per PPO update. Returns per-episode throughput.
+
+    With `teacher(env)` given and `learner.teacher_coef > 0`, every visited state is labelled with the
+    teacher's action (DAgger-style: states come from the learner) for the imitation term of the update."""
     history, batch = [], []
     for ep in range(episodes):
         learner.set_progress(ep / max(episodes, 1))
         obs, _ = env.reset(seed=seed * 100_000 + ep)
         rollout = Rollout()
         done, total = False, 0.0
+        label = teacher is not None and learner.teacher_coef > 0
         while not done:
+            if label:
+                rollout.teacher.append(np.asarray(teacher(env), dtype=np.int32))
             action, log_prob, value = learner.act(obs)
             next_obs, env_reward, done, _, info = env.step(action)
             reward = info["system_throughput"] if reward_fn == "throughput" else env_reward

@@ -13,6 +13,7 @@ src/training/baseline_policies.py
                 overlap STA를 피한다 (src/training/oracle_policy.py). 쉬기를 하지 않으므로 상한이
                 아니다 ("all-transmit SINR heuristic").
   exact_oracle: 모든 (STA | mute) 조합을 전수 탐색한 슬롯 단위 정확 최적해 (다음 도착까지 아는 genie).
+  causal_oracle: exact_oracle 과 같은 전수 탐색이지만 도착 전 큐만 본다 (학습자와 같은 정보).
                 같은 슬롯에서 어떤 스케줄러보다 처리량이 높거나 같은 상한이다.
   co_tdma     : 한 슬롯에 한 AP만 라운드 로빈으로 전송하고 나머지는 쉰다. MCS 는 간섭 없는 SINR 기준.
   exact_oracle / co_tdma 는 mute 가 필요하다 (env.allow_mute 또는 미존재 STA 인덱스).
@@ -31,7 +32,7 @@ import numpy as np
 
 from src.training.oracle_policy import co_tdma_actions, exact_oracle_actions, oracle_actions, prospective_harsh
 
-POLICIES = ("random", "greedy", "round_robin", "oracle", "exact_oracle", "co_tdma")
+POLICIES = ("random", "greedy", "round_robin", "oracle", "exact_oracle", "causal_oracle", "co_tdma")
 ARF_UP = 10
 ARF_DOWN = 2
 
@@ -79,6 +80,9 @@ class BaselinePolicy:
         if self.name == "exact_oracle":
             self.t += 1
             return exact_oracle_actions(env)
+        if self.name == "causal_oracle":
+            self.t += 1
+            return exact_oracle_actions(env, causal=True)
         if self.name == "co_tdma":
             self.t += 1
             actions, self.turn = co_tdma_actions(env, self.turn)
