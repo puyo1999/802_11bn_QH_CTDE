@@ -82,7 +82,7 @@ class Meter:
         self.sim = sim
         self.delivered = np.zeros(sim.n_ues)
         self.arrived = self.utility = 0.0
-        self.slots = self.sent = self.failed = 0
+        self.slots = self.sent = self.failed = self.muted = self.decisions = 0
         self.arrival_trace, self.delivery_trace = [], []     # every slot, warm-up included (finite buffer)
 
     def trace(self, arrivals: np.ndarray, delivered: np.ndarray) -> None:
@@ -135,6 +135,8 @@ class Meter:
         used = (targets >= 0) & (cqis > 0)
         self.sent += int(used.sum())
         self.failed += int((used & ~out["success"]).sum())
+        self.muted += int((targets < 0).sum())
+        self.decisions += int(targets.size)
         self.slots += 1
 
     def result(self) -> dict:
@@ -144,7 +146,8 @@ class Meter:
                 "log_utility": float(np.log(np.maximum(rates, RATE_FLOOR)).sum()),
                 "p5_rate": float(np.percentile(rates, 5)), "slot_utility": self.utility / self.slots,
                 "bler": self.failed / max(self.sent, 1), "n_ues": int(len(rates)),
-                "zero_rate_share": float((rates <= 0).mean()), **self.delays()}
+                "zero_rate_share": float((rates <= 0).mean()),
+                "mute_share": self.muted / max(self.decisions, 1), **self.delays()}
 
 
 def run_episode(cfg: CellularConfig, drop: int, seed: int, policy: str) -> dict:

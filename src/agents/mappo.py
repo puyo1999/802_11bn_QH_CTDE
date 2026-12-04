@@ -269,21 +269,25 @@ def train_mappo(env, learner: _PPOBase, episodes: int, reward_scale: float = 1.0
                 reward_fn: str = "throughput", episodes_per_update: int = 1) -> list[float]:
     """Collects `episodes_per_update` on-policy episodes per PPO update. Returns per-episode throughput."""
     history, batch = [], []
+    learner.utility_curve = []          # per-episode sum of the env reward (the slot utility under reward_fn="env")
     for ep in range(episodes):
         learner.set_progress(ep / max(episodes, 1))
         obs, _ = env.reset(seed=seed * 100_000 + ep)
         rollout = Rollout()
-        done, total = False, 0.0
+        done, total, utility = False, 0.0, 0.0
         while not done:
             action, log_prob, value = learner.act(obs)
             next_obs, env_reward, done, _, info = env.step(action)
-            reward = info["system_throughput"] if reward_fn == "throughput" else env_reward
+            reward = {"throughput": info["system_throughput"], "agents": info.get("agent_rewards")}.get(
+                reward_fn, env_reward)
             rollout.obs.append(obs); rollout.actions.append(action); rollout.log_probs.append(log_prob)
             rollout.rewards.append(reward * reward_scale); rollout.values.append(value); rollout.dones.append(float(done))
             total += info["system_throughput"]
+            utility += env_reward
             obs = next_obs
         batch.append(rollout)
         history.append(total)
+        learner.utility_curve.append(utility)
         if len(batch) == episodes_per_update or ep == episodes - 1:
             learner.update(batch)
             batch = []
@@ -320,3 +324,96 @@ class SharedCentralPPO(CentralPPO):
             return super()._rollout(obs, actions, deterministic)
         finally:
             self._obs = None
+
+
+class SharedMAPPOX(SharedMAPPO):
+    """SharedMAPPO with the variations of E5c (paper3, the learner diagnosis for C = 7):
+
+    per_agent_ratio   the PPO ratio and its clipping per agent, as in the MAPPO of Yu et al. (2022), instead of the
+                      ratio of the joint policy, whose product over 28 agents leaves the clip range after small
+                      changes of every agent and stalls the update;
+    agent_rewards     a reward per agent (the difference reward of the environment) and a critic with one value per
+                      agent, so that each agent's advantage reflects its own action;
+    entropy_decay     False keeps the entropy coefficient at its initial value instead of annealing it to zero."""
+
+    def __init__(self, *args, per_agent_ratio: bool = False, agent_rewards: bool = False, entropy_decay: bool = True,
+                 **kwargs):
+        self.per_agent_ratio, self.agent_rewards, self.entropy_decay = per_agent_ratio or agent_rewards, \
+            agent_rewards, entropy_decay
+        super().__init__(*args, **kwargs)
+        if agent_rewards:
+            obs_dim = self.actor.body[0].in_features
+            hidden = self.actor.body[0].out_features
+            self.critic = nn.Sequential(_mlp(obs_dim * self.n_aps, hidden), nn.Linear(hidden, self.n_aps)).to(
+                self.device)
+            self.params = list(self._actor_parameters()) + list(self.critic.parameters())
+            self.optimizer = torch.optim.Adam(self.params, lr=self.lr_start)
+
+    def set_progress(self, frac: float) -> None:
+        super().set_progress(frac)
+        if not self.entropy_decay:
+            self.entropy_coef = self.entropy_coef_start
+
+    def _agent_terms(self, obs: torch.Tensor, actions: torch.Tensor):
+        sta_dist, mcs_dist = self._dists(obs)
+        sta, mcs = actions[..., 0], actions[..., 1]
+        transmits = self._transmits(sta)
+        log_prob = sta_dist.log_prob(sta) + transmits * mcs_dist.log_prob(mcs)
+        entropy = sta_dist.entropy() + transmits * mcs_dist.entropy()
+        return log_prob, entropy                                                    # (B, n_aps) each
+
+    @torch.no_grad()
+    def act(self, obs: np.ndarray, deterministic: bool = False):
+        if not self.per_agent_ratio:
+            return super().act(obs, deterministic)
+        o = torch.as_tensor(obs, dtype=torch.float32, device=self.device).unsqueeze(0)
+        actions, _ = self._sample(o, deterministic)
+        log_prob = self._agent_terms(o, actions)[0][0].cpu().numpy()               # (n_aps,)
+        value = self.critic(o.reshape(1, -1))[0].cpu().numpy()                     # (n_aps,) or (1,)
+        if not self.agent_rewards:
+            value = float(value[0])
+        return actions[0].reshape(-1).cpu().numpy().astype(np.int32), log_prob, value
+
+    def update(self, rollouts: list[Rollout]) -> dict[str, float]:
+        if not self.per_agent_ratio:
+            return super().update(rollouts)
+        obs, actions, old_log_probs, advs, returns = [], [], [], [], []
+        for rollout in rollouts:
+            rewards = np.asarray(rollout.rewards, dtype=np.float32)                 # (T,) or (T, n_aps)
+            values = np.asarray(rollout.values, dtype=np.float32)
+            values = np.concatenate([values, np.zeros_like(values[:1])])
+            dones = np.asarray(rollout.dones, dtype=np.float32)
+            if rewards.ndim == 2:
+                dones = dones[:, None]
+            adv, gae = np.zeros_like(rewards), 0.0
+            for t in reversed(range(len(rewards))):
+                delta = rewards[t] + self.gamma * values[t + 1] * (1 - dones[t]) - values[t]
+                gae = delta + self.gamma * self.gae_lambda * (1 - dones[t]) * gae
+                adv[t] = gae
+            obs.extend(rollout.obs); actions.extend(rollout.actions); old_log_probs.extend(rollout.log_probs)
+            advs.append(adv); returns.append(adv + values[:-1])
+        n = len(obs)
+        obs = torch.as_tensor(np.asarray(obs), dtype=torch.float32, device=self.device)
+        actions = torch.as_tensor(np.asarray(actions).reshape(n, self.n_aps, 2), dtype=torch.long, device=self.device)
+        old_log_probs = torch.as_tensor(np.asarray(old_log_probs), dtype=torch.float32, device=self.device)
+        adv_t = torch.as_tensor(np.concatenate(advs), device=self.device)
+        adv_t = (adv_t - adv_t.mean()) / (adv_t.std() + 1e-8)
+        if adv_t.dim() == 1:
+            adv_t = adv_t[:, None].expand(n, self.n_aps)                            # shared advantage
+        returns_t = torch.as_tensor(np.concatenate(returns), device=self.device)
+        for _ in range(self.epochs):
+            for idx in torch.randperm(n, device=self.device).chunk(self.minibatches):
+                log_probs, entropy = self._agent_terms(obs[idx], actions[idx])      # (b, n_aps)
+                ratio = torch.exp(log_probs - old_log_probs[idx])
+                clipped = torch.clamp(ratio, 1 - self.clip, 1 + self.clip)
+                actor_loss = -torch.min(ratio * adv_t[idx], clipped * adv_t[idx]).mean()
+                v = self.critic(obs[idx].reshape(len(idx), -1))
+                v = v if self.agent_rewards else v.squeeze(-1)
+                critic_loss = (v - returns_t[idx]).pow(2).mean()
+                loss = actor_loss + 0.5 * critic_loss - self.entropy_coef * entropy.sum(-1).mean()
+                self.optimizer.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(self.params, 0.5)
+                self.optimizer.step()
+        return {"actor_loss": actor_loss.item(), "critic_loss": critic_loss.item(),
+                "entropy": entropy.sum(-1).mean().item()}

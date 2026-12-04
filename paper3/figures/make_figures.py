@@ -5,7 +5,8 @@ LA0 and LA1: 20 drops, 1 seed).
 
     fig_sinr_cdf     E0: CDF of the wideband all-transmit SINR of the serving cell (recomputed from the
                      simulator, 50 drops, large-scale gains only)
-    fig_headroom     E1: headroom over cluster TDMA versus eta and the references relative to the oracle
+    fig_headroom     E1: headroom over cluster TDMA versus the load relative to the saturated and to the stable
+                     capacity of cluster TDMA, and the references relative to the oracle
     fig_delay        E1 with the max-weight objective: share of drops whose queues are stable, and the median and
                      95th-percentile packet delay on the drops where the oracle and cluster TDMA are stable
     fig_la0          LA0: PF utility relative to the oracle with genie CQI for the CQI selections, and the
@@ -37,6 +38,8 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(ROOT, "experiments/cellular_results")
 E1 = os.path.join(RESULTS, "e1_U4_D200_S3.csv")
 E1_STATS = os.path.join(RESULTS, "e1_stats.json")   # experiments/cellular_results/e1_stats.py
+E1_MW = os.path.join(RESULTS, "e1_maxweight_U4_D200_S1.csv")
+STABLE = 0.01   # backlog share at the end of the episode below which every queue counts as stable (e1_stats.py)
 LA0 = os.path.join(RESULTS, "la0_D20_S1.csv")
 LA1 = os.path.join(RESULTS, "la1_D20_S1_summary.json")
 sys.path.insert(0, ROOT)
@@ -83,8 +86,8 @@ def fig_sinr_cdf(drops: int = 50) -> None:
 
 
 def fig_headroom() -> None:
-    """Steady-state E1: (a) headroom against the load relative to the saturated capacity of cluster TDMA,
-    (b) references relative to the oracle and the delivery ratio of the oracle against eta."""
+    """Steady-state E1: headroom against the load relative to (a) the saturated and (b) the stable capacity of
+    cluster TDMA, (c) references relative to the oracle and the delivery ratio of the oracle against eta."""
     by = defaultdict(dict)
     for r in load(E1):
         by[(r["drop"], r["seed"], float(r["eta"]))][r["policy"]] = {k: float(r[k]) for k in ("throughput", "delivery")}
@@ -99,24 +102,47 @@ def fig_headroom() -> None:
             ratio[(eta, p)].append(pol[p]["throughput"] / pol["oracle"]["throughput"])
         ratio[(eta, "delivery")].append(pol["oracle"]["delivery"])
     pts = np.array(pts)
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
-    ax = axes[0]
-    ax.scatter(pts[:, 0], pts[:, 1], s=3, color=ORANGE, alpha=0.2, linewidths=0, label="drop, seed and load")
-    edges = np.exp(np.linspace(np.log(pts[:, 0].min()), np.log(pts[:, 0].max()), 13))
-    centers, medians = [], []
-    for lo, hi in zip(edges[:-1], edges[1:]):
-        sel = pts[(pts[:, 0] >= lo) & (pts[:, 0] <= hi)]
-        if len(sel) >= 10:
-            centers.append(np.sqrt(lo * hi))
-            medians.append(np.median(sel[:, 1]))
-    ax.plot(centers, medians, color=INK, linewidth=1.2, label="binned median")
-    ax.axvline(1.0, color=INK2, linestyle=":", linewidth=0.8)
-    ax.set_xscale("log")
-    ax.set_xlabel("Offered load / saturated cluster TDMA capacity", color=INK2, fontsize=8)
-    ax.set_ylabel("Headroom H (%)", color=INK2, fontsize=8)
-    ax.set_title("(a) Headroom over cluster TDMA", loc="left", fontsize=9, color=INK)
-    ax.legend(fontsize=7, frameon=False, loc="upper left")
-    ax = axes[1]
+    # Stable capacity of cluster TDMA per drop: the largest load of the max-weight grid at which cluster TDMA keeps
+    # every queue stable (as in experiments/cellular_results/e1_stats.py); the drop geometry depends only on the drop.
+    mw = defaultdict(dict)
+    for r in load(E1_MW):
+        if r["policy"] == "cluster_tdma":
+            mw[int(r["drop"])][float(r["eta"])] = float(r["delay_censored"])
+    grid = sorted({e for v in mw.values() for e in v})[:-1]
+    stable_cap = {}
+    for d, v in mw.items():
+        k = 0.0
+        for e in grid:
+            if v[e] < STABLE:
+                k = e
+            else:
+                break
+        stable_cap[d] = k
+    pts_s = np.array([(eta / stable_cap[int(d)], 100 * (1 - pol["cluster_tdma"]["throughput"] / pol["oracle"]["throughput"]))
+                      for (d, s, eta), pol in by.items() if stable_cap[int(d)] > 0])
+    rng = np.random.default_rng(0)
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6), gridspec_kw={"width_ratios": [1, 1, 1]})
+    for ax, p, xlabel, title, n_bins, jitter in (
+            (axes[0], pts, "Load / saturated TDMA capacity", "(a) Saturated capacity", 13, 0.0),
+            (axes[1], pts_s, "Load / stable TDMA capacity", "(b) Stable capacity", 10, 0.06)):
+        x = p[:, 0] * np.exp(jitter * rng.standard_normal(len(p)))
+        ax.scatter(x, p[:, 1], s=2, color=ORANGE, alpha=0.2, linewidths=0, label="drop, seed, load")
+        edges = np.exp(np.linspace(np.log(p[:, 0].min()) - 1e-9, np.log(p[:, 0].max()) + 1e-9, n_bins))
+        centers, medians = [], []
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            sel = p[(p[:, 0] >= lo) & (p[:, 0] < hi)]
+            if len(sel) >= 10:
+                centers.append(np.exp(np.mean(np.log(sel[:, 0]))))
+                medians.append(np.median(sel[:, 1]))
+        ax.plot(centers, medians, color=INK, linewidth=1.2, label="binned median")
+        ax.axvline(1.0, color=INK2, linestyle=":", linewidth=0.8)
+        ax.set_xscale("log")
+        ax.set_ylim(-8, 68)
+        ax.set_xlabel(xlabel, color=INK2, fontsize=8)
+        ax.set_title(title, loc="left", fontsize=9, color=INK)
+    axes[0].set_ylabel("Headroom over cluster TDMA (%)", color=INK2, fontsize=8)
+    axes[0].legend(fontsize=6.5, frameon=False, loc="upper left", markerscale=3)
+    ax = axes[2]
     for p, color, label in (("full_reuse", BLUE, "Full reuse"), ("greedy_muting", GREEN, "Greedy muting"),
                             ("cluster_tdma", ORANGE, "Cluster TDMA")):
         ax.plot(etas, [100 * np.mean(ratio[(e, p)]) for e in etas], marker="o", markersize=3, color=color,
@@ -124,11 +150,11 @@ def fig_headroom() -> None:
     ax.plot(etas, [100 * np.mean(ratio[(e, "delivery")]) for e in etas], color=INK2, linestyle="--",
             linewidth=1.0, label="Oracle delivery ratio")
     ax.set_xscale("log")
-    ax.set_xticks(etas, [f"{e:g}" for e in etas])
+    ax.set_xticks(etas, [{0.125: "1/8", 0.25: "1/4", 0.5: "1/2"}.get(e, f"{e:g}") for e in etas])
     ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax.set_xlabel("Offered load η", color=INK2, fontsize=8)
     ax.set_ylabel("Throughput / oracle (%)", color=INK2, fontsize=8)
-    ax.set_title("(b) References relative to the oracle", loc="left", fontsize=9, color=INK)
+    ax.set_title("(c) References / oracle", loc="left", fontsize=9, color=INK)
     ax.legend(fontsize=6.5, frameon=False, loc="lower left")
     for ax in axes:
         style(ax)

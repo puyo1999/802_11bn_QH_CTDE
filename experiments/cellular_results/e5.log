@@ -1,0 +1,129 @@
+[progress] 1/84 jobs, 26303 s
+[progress] 2/84 jobs, 26311 s
+[progress] 3/84 jobs, 26512 s
+[progress] 4/84 jobs, 26582 s
+[progress] 5/84 jobs, 27312 s
+[progress] 6/84 jobs, 27323 s
+[progress] 7/84 jobs, 27528 s
+[progress] 8/84 jobs, 27604 s
+[progress] 9/84 jobs, 28327 s
+[progress] 10/84 jobs, 28341 s
+[progress] 11/84 jobs, 28545 s
+[progress] 12/84 jobs, 28545 s
+[progress] 13/84 jobs, 28545 s
+[progress] 14/84 jobs, 28545 s
+[progress] 15/84 jobs, 28545 s
+[progress] 16/84 jobs, 28545 s
+[progress] 17/84 jobs, 28624 s
+[progress] 18/84 jobs, 29345 s
+[progress] 19/84 jobs, 29361 s
+[progress] 20/84 jobs, 29577 s
+[progress] 21/84 jobs, 29662 s
+[progress] 22/84 jobs, 30387 s
+[progress] 23/84 jobs, 30402 s
+[progress] 24/84 jobs, 30626 s
+[progress] 25/84 jobs, 30895 s
+[progress] 26/84 jobs, 31673 s
+[progress] 27/84 jobs, 31693 s
+[progress] 28/84 jobs, 31920 s
+[progress] 29/84 jobs, 32191 s
+[progress] 30/84 jobs, 32947 s
+[progress] 31/84 jobs, 32969 s
+[progress] 32/84 jobs, 33188 s
+[progress] 33/84 jobs, 33460 s
+[progress] 34/84 jobs, 34211 s
+[progress] 35/84 jobs, 34254 s
+[progress] 36/84 jobs, 34475 s
+[progress] 37/84 jobs, 34753 s
+[progress] 38/84 jobs, 35504 s
+[progress] 39/84 jobs, 35550 s
+[progress] 40/84 jobs, 35767 s
+[progress] 41/84 jobs, 36048 s
+[progress] 42/84 jobs, 36091 s
+[progress] 43/84 jobs, 36135 s
+[progress] 44/84 jobs, 36176 s
+[progress] 45/84 jobs, 36222 s
+[progress] 46/84 jobs, 36265 s
+[progress] 47/84 jobs, 36309 s
+[progress] 48/84 jobs, 36352 s
+[progress] 49/84 jobs, 43695 s
+[progress] 50/84 jobs, 43742 s
+[progress] 51/84 jobs, 43780 s
+[progress] 52/84 jobs, 43825 s
+[progress] 53/84 jobs, 43872 s
+[progress] 54/84 jobs, 43914 s
+[progress] 55/84 jobs, 43955 s
+[progress] 56/84 jobs, 43998 s
+[progress] 57/84 jobs, 44039 s
+[progress] 58/84 jobs, 44074 s
+[progress] 59/84 jobs, 44079 s
+[progress] 60/84 jobs, 44115 s
+[progress] 61/84 jobs, 44119 s
+[progress] 62/84 jobs, 44119 s
+[progress] 63/84 jobs, 44119 s
+[progress] 64/84 jobs, 44154 s
+[progress] 65/84 jobs, 44257 s
+[progress] 66/84 jobs, 44262 s
+[progress] 67/84 jobs, 44288 s
+[progress] 68/84 jobs, 44314 s
+[progress] 69/84 jobs, 44396 s
+[progress] 70/84 jobs, 44407 s
+[progress] 71/84 jobs, 44440 s
+[progress] 72/84 jobs, 44454 s
+[progress] 73/84 jobs, 44572 s
+[progress] 74/84 jobs, 44607 s
+[progress] 75/84 jobs, 46730 s
+[progress] 76/84 jobs, 46731 s
+[progress] 77/84 jobs, 46864 s
+[progress] 78/84 jobs, 46897 s
+[progress] 79/84 jobs, 48524 s
+[progress] 80/84 jobs, 48527 s
+[progress] 81/84 jobs, 48642 s
+[progress] 82/84 jobs, 48679 s
+[progress] 83/84 jobs, 49615 s
+[progress] 84/84 jobs, 49619 s
+84 jobs in 49622 s
+
+== E5: d=4, v=3 km/h, ideal CQI: geometric-mean rate / oracle (%), mean over drops
+-- C = 3, U = 2 (oracle 12.2 min per evaluation episode)
+                        oracle:   100.0  [100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0]
+                    full_reuse:    97.9  [ 96.2  95.1 100.0  93.9  96.9  98.1  99.6  99.9 100.0  99.5]
+                 greedy_muting:    99.4  [ 97.9  98.6 100.0  98.7  99.2  99.8  99.9 100.0 100.0  99.9]
+             causal_full_reuse:    97.2  [ 95.6  94.4  99.1  93.2  96.3  97.2  99.0  99.3  99.3  99.0]
+                 causal_greedy:    97.8  [ 96.3  97.0  99.0  96.3  97.2  96.6  99.0  99.3  99.3  97.7]
+                 mappo|sampled:    96.5  [ 95.1  92.8  97.9  93.0  95.4  96.4  98.7  98.9  98.9  98.0]
+                  mappo|argmax:    97.0  [ 95.5  93.9  98.5  93.3  96.0  96.8  98.9  99.2  99.2  98.2]
+           mappo|train_minutes:    16.6  [ 16.5  16.6  16.6  16.7  16.6  16.7  16.6  16.7  16.6  16.7]
+-- C = 3, U = 4 (oracle 0.1 min per evaluation episode)
+                        oracle:   100.0  [100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0]
+                    full_reuse:    97.6  [ 99.4  99.8  97.5  97.5  98.8  92.8 100.0  96.4  99.5  94.7]
+                 greedy_muting:    99.1  [ 99.9 100.0  98.5  98.5  99.6  98.0 100.0  98.0  99.8  98.7]
+             causal_full_reuse:    96.1  [ 97.6  98.5  95.9  96.2  97.1  90.8  98.7  95.2  98.0  92.8]
+                 causal_greedy:    96.6  [ 97.9  97.6  96.2  95.7  97.0  94.5  98.0  95.9  98.0  95.4]
+                 mappo|sampled:    92.9  [ 94.8  95.7  91.7  93.2  94.0  86.5  95.4  92.8  95.1  89.7]
+                  mappo|argmax:    95.2  [ 97.0  98.1  94.5  95.7  96.8  87.8  97.9  94.9  97.4  91.9]
+           mappo|train_minutes:    15.5  [ 12.0  14.3  14.7  14.8  14.4  16.9  17.0  17.1  17.0  17.2]
+-- C = 7, U = 2 (oracle 0.6 min per evaluation episode)
+                        oracle:   100.0  [100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0]
+                    full_reuse:    82.3  [ 85.1  76.0  81.9  81.1  84.8  82.7  73.8  89.3  84.7  83.8]
+                 greedy_muting:    93.6  [ 93.9  90.8  93.1  93.1  94.5  94.7  90.6  96.8  93.9  94.5]
+             causal_full_reuse:    81.7  [ 84.5  75.5  81.3  80.4  84.2  82.1  73.2  88.7  84.1  83.3]
+                 causal_greedy:    89.2  [ 90.6  85.9  89.0  89.2  90.4  89.0  86.3  92.6  89.7  88.7]
+                 mappo|sampled:    80.8  [ 83.2  75.5  80.2  79.0  83.8  81.2  71.3  87.7  85.0  81.4]
+                  mappo|argmax:    81.5  [ 83.5  76.5  80.4  80.1  84.0  81.7  72.1  88.1  85.5  83.0]
+           mappo|train_minutes:    20.9  [ 20.2  21.1  21.2  21.2  21.3  20.9  20.9  20.8  20.8  20.7]
+        central_shared|sampled:    84.3  [ 85.0  83.5]
+         central_shared|argmax:    84.7  [ 85.5  83.9]
+  central_shared|train_minutes:   434.3  [434.3 434.2]
+-- C = 7, U = 4 (oracle 28.7 min per evaluation episode)
+                        oracle:   100.0  [100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0]
+                    full_reuse:    82.6  [ 76.4  88.7  81.7  84.2  76.9  78.3  88.8  82.1  88.4  80.9]
+                 greedy_muting:    90.7  [ 87.7  93.8  90.9  91.0  87.6  88.3  93.3  89.7  93.5  90.8]
+             causal_full_reuse:    81.3  [ 75.1  87.4  80.4  83.1  75.7  76.9  87.6  80.6  87.0  79.3]
+                 causal_greedy:    86.6  [ 83.6  89.4  87.3  87.2  83.2  84.9  89.8  86.2  89.3  85.5]
+                 mappo|sampled:    76.9  [ 69.9  83.5  75.9  78.0  70.4  71.3  84.6  76.3  83.2  76.3]
+                  mappo|argmax:    79.5  [ 72.1  86.1  78.4  81.6  73.0  73.7  86.9  79.3  85.6  78.1]
+           mappo|train_minutes:    57.5  [ 21.1  21.1  21.2  21.2  21.2  21.2  21.2 142.5 142.5 142.1]
+        central_shared|sampled:    80.5  [ 77.4  83.6]
+         central_shared|argmax:    82.6  [ 79.6  85.6]
+  central_shared|train_minutes:   438.1  [438.6 437.5]
