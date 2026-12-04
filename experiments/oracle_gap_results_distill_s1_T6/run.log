@@ -1,0 +1,17 @@
+[baselines_5.0_T6_1] random: 348 | greedy: 691 | round_robin: 1367 | oracle: 2183 | co_tdma: 4370 | exact_oracle: 4860 | causal_oracle: 4977
+[baselines_5.0_T6_0] random: 333 | greedy: 736 | round_robin: 1367 | oracle: 2176 | co_tdma: 4474 | exact_oracle: 4887 | causal_oracle: 4990
+[baselines_5.0_T6_2] random: 396 | greedy: 744 | round_robin: 1367 | oracle: 2207 | co_tdma: 4418 | exact_oracle: 4903 | causal_oracle: 4982
+[baselines_5.0_T6_3] random: 330 | greedy: 685 | round_robin: 1367 | oracle: 2136 | co_tdma: 4359 | exact_oracle: 4854 | causal_oracle: 4937
+[learner_5.0_T6_2_central_genie] central+genie/argmax: 3869 | central+genie/sampled: 4274 | train 10380s
+[baselines_5.0_T6_4] random: 299 | greedy: 659 | round_robin: 1367 | oracle: 2181 | co_tdma: 4407 | exact_oracle: 4884 | causal_oracle: 4959
+[learner_5.0_T6_0_central_genie] central+genie/argmax: 4668 | central+genie/sampled: 4456 | train 10427s
+[learner_5.0_T6_1_central_genie] central+genie/argmax: 3947 | central+genie/sampled: 3969 | train 10443s
+[learner_5.0_T6_3_central_genie] central+genie/argmax: 4237 | central+genie/sampled: 3853 | train 10475s
+[learner_5.0_T6_4_central_genie] central+genie/argmax: 4680 | central+genie/sampled: 4525 | train 5520s
+
+== load ¥ë=5.0 (throughput, % of exact oracle) ==
+topology          random          greedy     round_robin          oracle         co_tdma    exact_oracle   causal_oracle central+genie/a central+genie/s  arrivals
+T6            341 (  7%)      703 ( 14%)     1367 ( 28%)     2177 ( 45%)     4406 ( 90%)     4878 (100%)     4969 (102%)     4280 ( 88%)     4215 ( 86%)      7037
+
+saved experiments/oracle_gap_results_distill_s1_T6\oracle_gap.png
+rc=0 start=1796398486 end=1796414552 elapsed_s=16066
