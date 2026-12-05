@@ -2,7 +2,8 @@
 experiments/analyze_r2_rayleigh.py
 Stage R2: learners retrained under Rayleigh fading (oracle_gap_results_random_r2_rayleigh) against the LP
 scheduler under the same fading, topologies, load and evaluation seeds (lp_robust_results, axis 'fading').
-All values are % of the exact oracle of the same episode.
+All values are % of the exact oracle of the same episode. Every learner is compared with the LP that uses the
+same kind of link adaptation (ARF vs lp_arf, genie MCS vs lp_csi0) and with the best realizable LP (lp_outage).
 
     python experiments/analyze_r2_rayleigh.py
 """
@@ -46,9 +47,13 @@ for t in sorted(table):
     print(f"{t:8s} " + " ".join(f"{np.mean(table[t][c]):24.1f}" if table[t][c] else f"{'-':>24s}" for c in cols))
 print("mean     " + " ".join(f"{np.mean([v for t in table for v in table[t][c]]):24.1f}" if any(table[t][c] for t in table)
                            else f"{'-':>24s}" for c in cols))
-best_lp = {k: 100 * lp[k]["lp_outage"] / lp[k]["exact_oracle"] for k in keys}
+# Each learner against the LP with the same kind of link adaptation, and against the best realizable LP.
+MATCHED = {"arf": ["lp_arf", "lp_outage"], "genie": ["lp_csi0", "lp_outage"]}
 for p in learners:
-    d = np.array([100 * learn[k][p] / learn[k]["exact_oracle"] - best_lp[k] for k in keys if p in learn[k]])
-    p_value = wilcoxon(d).pvalue if len(d) > 1 else float("nan")
-    print(f"{p:26s} - lp_outage: mean {d.mean():+.1f}pt, learner ahead in {(d > 0).sum()}/{len(d)} (topology, seed) pairs, "
-          f"Wilcoxon signed-rank p = {p_value:.2g}")
+    mcs = p.split("+")[1].split("/")[0]
+    for ref in MATCHED.get(mcs, ["lp_outage"]):
+        d = np.array([100 * learn[k][p] / learn[k]["exact_oracle"] - 100 * lp[k][ref] / lp[k]["exact_oracle"]
+                      for k in keys if p in learn[k]])
+        p_value = wilcoxon(d).pvalue if len(d) > 1 and np.any(d != 0) else float("nan")
+        print(f"{p:26s} - {ref:9s}: mean {d.mean():+.1f}pt, learner ahead in {(d > 0).sum()}/{len(d)} "
+              f"(topology, seed) pairs, Wilcoxon signed-rank p = {p_value:.2g}")
