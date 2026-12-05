@@ -239,6 +239,50 @@ class SharedMAPPO(MAPPO):
         return torch.distributions.Categorical(logits=sta_logits), torch.distributions.Categorical(logits=mcs_logits)
 
 
+class MessageMAPPO(MAPPO):
+    """b-bit: local actors plus one round of discrete messages per slot.
+
+    Before acting, AP i sends a message m_i in {0, ..., 2^b - 1} computed from its own observation o_i,
+    and every AP's actor sees o_i together with the one-hot messages of all other APs. The message is the
+    argmax of a learned encoder (forward) with the softmax gradient passed straight through (backward),
+    so the joint policy stays a deterministic function of o for the message and a categorical one for
+    the action. msg_bits = 0 is MAPPO. The centralized critic is unchanged.
+    """
+
+    def __init__(self, *args, msg_bits: int = 1, **kwargs):
+        self.msg_bits = msg_bits
+        self.n_msgs = 2 ** msg_bits
+        super().__init__(*args, **kwargs)
+
+    def _build_actor(self, obs_dim: int, hidden_dim: int) -> None:
+        in_dim = obs_dim + (self.n_aps - 1) * self.n_msgs
+        self.actors = nn.ModuleList([Actor(in_dim, hidden_dim, self.n_sta_actions, self.n_mcs)
+                                     for _ in range(self.n_aps)]).to(self.device)
+        self.encoders = nn.ModuleList([nn.Sequential(_mlp(obs_dim, hidden_dim), nn.Linear(hidden_dim, self.n_msgs))
+                                       for _ in range(self.n_aps)]).to(self.device)
+
+    def _actor_parameters(self):
+        return list(self.actors.parameters()) + list(self.encoders.parameters())
+
+    def messages(self, obs: torch.Tensor) -> torch.Tensor:
+        """obs: (B, n_aps, obs_dim) -> straight-through one-hot messages (B, n_aps, 2^b)."""
+        logits = torch.stack([enc(obs[:, i]) for i, enc in enumerate(self.encoders)], dim=1)
+        soft = torch.softmax(logits, dim=-1)
+        hard = nn.functional.one_hot(soft.argmax(-1), self.n_msgs).float()
+        return hard + soft - soft.detach()
+
+    def _dists(self, obs: torch.Tensor):
+        msgs = self.messages(obs)
+        inputs = []
+        for i in range(self.n_aps):
+            others = torch.cat([msgs[:, j] for j in range(self.n_aps) if j != i], dim=-1)
+            inputs.append(torch.cat([obs[:, i], others], dim=-1))
+        sta_logits, mcs_logits = zip(*(actor(inputs[i]) for i, actor in enumerate(self.actors)))
+        sta_logits = torch.stack(sta_logits, dim=1).masked_fill(self.sta_mask, -1e9)
+        mcs_logits = torch.stack(mcs_logits, dim=1)
+        return torch.distributions.Categorical(logits=sta_logits), torch.distributions.Categorical(logits=mcs_logits)
+
+
 class CentralPPO(_PPOBase):
     """∞-bit: one autoregressive actor over the joint action, conditioned on all observations."""
 

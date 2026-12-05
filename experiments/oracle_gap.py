@@ -37,7 +37,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.agents.mappo import MAPPO, CentralPPO, ClockObs, collect_teacher_data, train_mappo
+from src.agents.mappo import MAPPO, CentralPPO, ClockObs, MessageMAPPO, collect_teacher_data, train_mappo
 from src.config import load_config
 from src.config.schema import ExperimentConfig
 from src.envs.env_factory import make_env
@@ -47,7 +47,8 @@ from src.training.baseline_policies import BaselinePolicy
 from src.training.oracle_policy import exact_oracle_actions
 
 BASELINES = ["random", "greedy", "round_robin", "oracle", "co_tdma", "exact_oracle"]
-LEARNERS = {"mappo": ("MAPPO (0-bit)", MAPPO), "central": ("CentralPPO (∞-bit)", CentralPPO)}
+LEARNERS = {"mappo": ("MAPPO (0-bit)", MAPPO), "central": ("CentralPPO (∞-bit)", CentralPPO),
+            "mappo_msg": ("MAPPO + messages (b-bit)", MessageMAPPO)}
 REFERENCE = "exact_oracle"
 LABELS = {
     "random": "Random", "greedy": "Greedy (ARF)", "round_robin": "Round-robin (ARF)",
@@ -90,7 +91,7 @@ def run_episode(env, act, observe, seed: int) -> tuple[float, float]:
 
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
-              "teacher", "teacher_coef", "teacher_decay", "clock_period")
+              "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits")
 
 
 def job_name(job: tuple) -> str:
@@ -134,7 +135,8 @@ def run_job(args, job: tuple) -> list[dict]:
         n_mcs = env.mcs_table.n_mcs if mcs == "learned" else 1
         learner = cls(obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
                       gamma=args.gamma, entropy_floor=args.entropy_floor,
-                      teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay)
+                      teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay,
+                      **({"msg_bits": args.msg_bits} if key == "mappo_msg" else {}))
         train_env = wrap(make_oracle_env(args, topo, load))
         reward_scale = 1.0 / (10.0 * env.n_aps)
         teacher = lambda e: exact_oracle_actions(e, causal=(args.teacher == "causal"))
@@ -199,6 +201,8 @@ def main() -> None:
     parser.add_argument("--bc-epochs", type=int, default=20)
     parser.add_argument("--teacher-coef", type=float, default=0.0,
                         help="weight of the imitation term during PPO (0 = none)")
+    parser.add_argument("--msg-bits", type=int, default=1,
+                        help="bits per AP per slot for the mappo_msg learner (one broadcast round)")
     parser.add_argument("--clock-period", type=int, default=0,
                         help="append a one-hot slot phase (step mod period) to every AP's observation "
                              "(ClockObs, a shared TSF timer: 0 bits of messages); 0 = off, -1 = number of APs")

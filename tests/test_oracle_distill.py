@@ -84,3 +84,22 @@ def test_train_with_teacher_records_labels_and_imitation_loss():
     mappo.train_mappo(env, agent, episodes=2, episodes_per_update=2,
                       teacher=lambda e: exact_oracle_actions(e, causal=True))
     assert seen == [True, True]
+
+
+def test_message_mappo_messages_reach_other_aps_only():
+    torch = pytest.importorskip("torch")
+    from src.agents import mappo
+
+    env = make("T6", steps=6)
+    agent = mappo.MessageMAPPO(env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, hidden_dim=8, msg_bits=2)
+    obs = torch.zeros(3, env.n_aps, env.obs_dim)
+    msgs = agent.messages(obs)
+    assert msgs.shape == (3, env.n_aps, 4)
+    assert torch.allclose(msgs.sum(-1), torch.ones(3, env.n_aps))
+    assert agent.actors[0].body[0].in_features == env.obs_dim + (env.n_aps - 1) * 4
+    # Gradients reach the encoders through the straight-through messages.
+    loss = agent.imitation_loss(torch.randn(3, env.n_aps, env.obs_dim),
+                                torch.zeros(3, env.n_aps, 2, dtype=torch.long))
+    loss.backward()
+    assert agent.encoders[0][1].weight.grad.abs().sum() > 0
+    assert len(mappo.train_mappo(env, agent, episodes=2, episodes_per_update=2)) == 2
