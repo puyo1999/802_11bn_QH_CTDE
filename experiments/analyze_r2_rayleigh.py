@@ -13,6 +13,7 @@ import os
 from collections import defaultdict
 
 import numpy as np
+from scipy.stats import wilcoxon
 
 R = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "experiments")
 learn = defaultdict(dict)
@@ -48,4 +49,6 @@ print("mean     " + " ".join(f"{np.mean([v for t in table for v in table[t][c]])
 best_lp = {k: 100 * lp[k]["lp_outage"] / lp[k]["exact_oracle"] for k in keys}
 for p in learners:
     d = np.array([100 * learn[k][p] / learn[k]["exact_oracle"] - best_lp[k] for k in keys if p in learn[k]])
-    print(f"{p:26s} - lp_outage: mean {d.mean():+.1f}pt, learner ahead in {(d > 0).sum()}/{len(d)} (topology, seed) pairs")
+    p_value = wilcoxon(d).pvalue if len(d) > 1 else float("nan")
+    print(f"{p:26s} - lp_outage: mean {d.mean():+.1f}pt, learner ahead in {(d > 0).sum()}/{len(d)} (topology, seed) pairs, "
+          f"Wilcoxon signed-rank p = {p_value:.2g}")
