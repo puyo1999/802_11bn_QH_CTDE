@@ -1,0 +1,153 @@
+{
+  "config": {
+    "config": "configs/qh_ctde.yaml",
+    "topos": [
+      "T5",
+      "T6"
+    ],
+    "topology_file": "configs/topologies.yaml",
+    "loads": [
+      5.0
+    ],
+    "seeds": 5,
+    "episode_len": 200,
+    "learners": [
+      "mappo_msg"
+    ],
+    "mcs": [
+      "genie"
+    ],
+    "fading": "none",
+    "fading_rho": 0.0,
+    "episodes": 1000,
+    "episodes_per_update": 4,
+    "workers": 4,
+    "quick": false,
+    "causal_oracle": false,
+    "gamma": 0.99,
+    "entropy_floor": 0.0,
+    "teacher": "causal",
+    "bc_episodes": 20,
+    "bc_epochs": 20,
+    "teacher_coef": 1.0,
+    "msg_bits": 1,
+    "clock_period": 0,
+    "teacher_decay": 0.5
+  },
+  "policies": [
+    "random",
+    "greedy",
+    "round_robin",
+    "oracle",
+    "co_tdma",
+    "exact_oracle",
+    "mappo_msg+genie/argmax",
+    "mappo_msg+genie/sampled"
+  ],
+  "results": {
+    "5.0": {
+      "T5": {
+        "arrival_bound": 5032.6,
+        "random": {
+          "mean": 390.8,
+          "std": 44.201357445218804,
+          "ratio_to_oracle": 0.08400467473378755,
+          "ratio_std": 0.00942547171179736
+        },
+        "greedy": {
+          "mean": 1009.4,
+          "std": 15.291827882892221,
+          "ratio_to_oracle": 0.21699894219978977,
+          "ratio_std": 0.0031626415665151507
+        },
+        "round_robin": {
+          "mean": 1019.8,
+          "std": 19.3225257148231,
+          "ratio_to_oracle": 0.2192326411597502,
+          "ratio_std": 0.00393553770716619
+        },
+        "oracle": {
+          "mean": 1187.8,
+          "std": 19.030501832584445,
+          "ratio_to_oracle": 0.2553502292224718,
+          "ratio_std": 0.0038980684998608677
+        },
+        "co_tdma": {
+          "mean": 4126.0,
+          "std": 39.27849284277593,
+          "ratio_to_oracle": 0.8870151735628017,
+          "ratio_std": 0.009229208629456769
+        },
+        "exact_oracle": {
+          "mean": 4651.6,
+          "std": 5.986651818838307,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "mappo_msg+genie/argmax": {
+          "mean": 2864.4,
+          "std": 339.1787729207121,
+          "ratio_to_oracle": 0.6158694629486865,
+          "ratio_std": 0.07359698979508313
+        },
+        "mappo_msg+genie/sampled": {
+          "mean": 2909.4,
+          "std": 362.51874434296496,
+          "ratio_to_oracle": 0.6255345402538335,
+          "ratio_std": 0.07849533306064513
+        }
+      },
+      "T6": {
+        "arrival_bound": 7037.2,
+        "random": {
+          "mean": 341.2,
+          "std": 31.694794525284433,
+          "ratio_to_oracle": 0.06994345139083451,
+          "ratio_std": 0.006373189345481806
+        },
+        "greedy": {
+          "mean": 703.0,
+          "std": 32.16830738475371,
+          "ratio_to_oracle": 0.14411593053773403,
+          "ratio_std": 0.006282745383284512
+        },
+        "round_robin": {
+          "mean": 1367.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.28026465132250394,
+          "ratio_std": 0.0010411740235760252
+        },
+        "oracle": {
+          "mean": 2176.6,
+          "std": 22.948638303829707,
+          "ratio_to_oracle": 0.4462364218891405,
+          "ratio_std": 0.0035540936629616616
+        },
+        "co_tdma": {
+          "mean": 4405.6,
+          "std": 40.677266378162635,
+          "ratio_to_oracle": 0.9032208806605786,
+          "ratio_std": 0.006313125204632133
+        },
+        "exact_oracle": {
+          "mean": 4877.6,
+          "std": 18.11739495622922,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "mappo_msg+genie/argmax": {
+          "mean": 3399.8,
+          "std": 458.8836017989747,
+          "ratio_to_oracle": 0.6968588115618982,
+          "ratio_std": 0.09283643171430453
+        },
+        "mappo_msg+genie/sampled": {
+          "mean": 3475.8,
+          "std": 227.85293502608212,
+          "ratio_to_oracle": 0.7125364285659497,
+          "ratio_std": 0.045591580707630794
+        }
+      }
+    }
+  }
+}
