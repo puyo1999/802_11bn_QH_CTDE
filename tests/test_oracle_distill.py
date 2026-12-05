@@ -103,3 +103,17 @@ def test_message_mappo_messages_reach_other_aps_only():
     loss.backward()
     assert agent.encoders[0][1].weight.grad.abs().sum() > 0
     assert len(mappo.train_mappo(env, agent, episodes=2, episodes_per_update=2)) == 2
+
+
+def test_intention_message_targets_and_loss():
+    torch = pytest.importorskip("torch")
+    from src.agents import mappo
+
+    env = make("T5", steps=4)
+    agent = mappo.MessageMAPPO(env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, hidden_dim=8,
+                               msg_bits=1, msg_teacher_coef=1.0)
+    teacher = torch.tensor([[[env.k_stas, 0], [0, 0], [0, 0], [env.k_stas, 0]]])
+    assert agent.intention_targets(teacher).tolist() == [[0, 1, 1, 0]]
+    obs = torch.randn(1, env.n_aps, env.obs_dim)
+    base = mappo.MAPPO.imitation_loss(agent, obs, teacher)
+    assert torch.isfinite(base) and agent.imitation_loss(obs, teacher) > base

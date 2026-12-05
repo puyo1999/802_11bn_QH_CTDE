@@ -91,7 +91,7 @@ def run_episode(env, act, observe, seed: int) -> tuple[float, float]:
 
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
-              "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits")
+              "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef")
 
 
 def job_name(job: tuple) -> str:
@@ -136,7 +136,8 @@ def run_job(args, job: tuple) -> list[dict]:
         learner = cls(obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
                       gamma=args.gamma, entropy_floor=args.entropy_floor,
                       teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay,
-                      **({"msg_bits": args.msg_bits} if key == "mappo_msg" else {}))
+                      **({"msg_bits": args.msg_bits, "msg_teacher_coef": args.msg_teacher_coef}
+                         if key == "mappo_msg" else {}))
         train_env = wrap(make_oracle_env(args, topo, load))
         reward_scale = 1.0 / (10.0 * env.n_aps)
         teacher = lambda e: exact_oracle_actions(e, causal=(args.teacher == "causal"))
@@ -203,6 +204,9 @@ def main() -> None:
                         help="weight of the imitation term during PPO (0 = none)")
     parser.add_argument("--msg-bits", type=int, default=1,
                         help="bits per AP per slot for the mappo_msg learner (one broadcast round)")
+    parser.add_argument("--msg-teacher-coef", type=float, default=0.0,
+                        help="mappo_msg: weight of the intention-message target (teacher's own action) "
+                             "within the imitation term; 0 = messages learned end to end only")
     parser.add_argument("--clock-period", type=int, default=0,
                         help="append a one-hot slot phase (step mod period) to every AP's observation "
                              "(ClockObs, a shared TSF timer: 0 bits of messages); 0 = off, -1 = number of APs")

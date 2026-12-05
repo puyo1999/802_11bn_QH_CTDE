@@ -249,9 +249,13 @@ class MessageMAPPO(MAPPO):
     the action. msg_bits = 0 is MAPPO. The centralized critic is unchanged.
     """
 
-    def __init__(self, *args, msg_bits: int = 1, **kwargs):
+    def __init__(self, *args, msg_bits: int = 1, msg_teacher_coef: float = 0.0, **kwargs):
         self.msg_bits = msg_bits
         self.n_msgs = 2 ** msg_bits
+        # msg_teacher_coef > 0: during imitation, AP i's message is also trained to announce the teacher's
+        # action for AP i itself (an "intention" message: symbol 0 = silent, k + 1 = STA k, clipped to
+        # the alphabet). It shares the imitation weight and its decay.
+        self.msg_teacher_coef = msg_teacher_coef
         super().__init__(*args, **kwargs)
 
     def _build_actor(self, obs_dim: int, hidden_dim: int) -> None:
@@ -264,9 +268,27 @@ class MessageMAPPO(MAPPO):
     def _actor_parameters(self):
         return list(self.actors.parameters()) + list(self.encoders.parameters())
 
+    def message_logits(self, obs: torch.Tensor) -> torch.Tensor:
+        return torch.stack([enc(obs[:, i]) for i, enc in enumerate(self.encoders)], dim=1)
+
+    def intention_targets(self, teacher: torch.Tensor) -> torch.Tensor:
+        """Teacher actions (B, n_aps, 2) -> message symbols: 0 = silent, k + 1 = STA k (clipped)."""
+        sta = teacher[..., 0]
+        symbol = torch.where(sta == self.k_stas, torch.zeros_like(sta), sta + 1)
+        return symbol.clamp(max=self.n_msgs - 1)
+
+    def imitation_loss(self, obs: torch.Tensor, teacher: torch.Tensor) -> torch.Tensor:
+        loss = super().imitation_loss(obs, teacher)
+        if self.msg_teacher_coef > 0:
+            logits = self.message_logits(obs)
+            ce = nn.functional.cross_entropy(logits.reshape(-1, self.n_msgs),
+                                             self.intention_targets(teacher).reshape(-1))
+            loss = loss + self.msg_teacher_coef * ce * self.n_aps
+        return loss
+
     def messages(self, obs: torch.Tensor) -> torch.Tensor:
         """obs: (B, n_aps, obs_dim) -> straight-through one-hot messages (B, n_aps, 2^b)."""
-        logits = torch.stack([enc(obs[:, i]) for i, enc in enumerate(self.encoders)], dim=1)
+        logits = self.message_logits(obs)
         soft = torch.softmax(logits, dim=-1)
         hard = nn.functional.one_hot(soft.argmax(-1), self.n_msgs).float()
         return hard + soft - soft.detach()
