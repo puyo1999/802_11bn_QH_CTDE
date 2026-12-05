@@ -58,7 +58,8 @@ class _PPOBase:
                  allow_mute: bool = True, n_mcs: int = 16, hidden_dim: int = 128, lr: float = 3e-4,
                  gamma: float = 0.99, gae_lambda: float = 0.95, clip: float = 0.2, epochs: int = 4,
                  minibatches: int = 4, entropy_coef: float = 0.01, seed: int = 0, device: str = "cpu",
-                 entropy_floor: float = 0.0, teacher_coef: float = 0.0, teacher_decay: float = 0.5):
+                 entropy_floor: float = 0.0, teacher_coef: float = 0.0, teacher_decay: float = 0.5,
+                 mask_empty: bool = False):
         torch.manual_seed(seed)
         self.n_aps, self.k_stas, self.n_mcs = n_aps, k_stas, n_mcs
         self.allow_mute = allow_mute
@@ -80,11 +81,22 @@ class _PPOBase:
         for i, n_valid in enumerate(valid_sta_counts):
             mask[i, min(n_valid, k_stas):k_stas] = True
         self.sta_mask = mask.to(self.device)
+        # mask_empty: also mask STAs whose observed queue (the first k_stas observation entries) is empty.
+        self.mask_empty = mask_empty
 
         self._build_actor(obs_dim, hidden_dim)
         self.critic = nn.Sequential(_mlp(obs_dim * n_aps, hidden_dim), nn.Linear(hidden_dim, 1)).to(self.device)
         self.params = list(self._actor_parameters()) + list(self.critic.parameters())
         self.optimizer = torch.optim.Adam(self.params, lr=lr)
+
+    def _mask(self, obs: torch.Tensor) -> torch.Tensor:
+        """(B, n_aps, obs_dim) -> (B, n_aps, n_sta_actions) STA actions that are not allowed."""
+        mask = self.sta_mask.expand(len(obs), -1, -1)
+        if self.mask_empty:
+            empty = torch.zeros_like(mask)
+            empty[..., :self.k_stas] = obs[..., :self.k_stas] <= 0
+            mask = mask | empty
+        return mask
 
     def _transmits(self, sta: torch.Tensor) -> torch.Tensor:
         return (sta != self.k_stas).float() if self.allow_mute else torch.ones_like(sta, dtype=torch.float32)
@@ -200,7 +212,7 @@ class MAPPO(_PPOBase):
     def _dists(self, obs: torch.Tensor):
         """obs: (B, n_aps, obs_dim) -> per-AP categorical distributions, each batched over B."""
         sta_logits, mcs_logits = zip(*(actor(obs[:, i]) for i, actor in enumerate(self.actors)))
-        sta_logits = torch.stack(sta_logits, dim=1).masked_fill(self.sta_mask, -1e9)
+        sta_logits = torch.stack(sta_logits, dim=1).masked_fill(self._mask(obs), -1e9)
         mcs_logits = torch.stack(mcs_logits, dim=1)
         return torch.distributions.Categorical(logits=sta_logits), torch.distributions.Categorical(logits=mcs_logits)
 
@@ -235,7 +247,7 @@ class SharedMAPPO(MAPPO):
 
     def _dists(self, obs: torch.Tensor):
         sta_logits, mcs_logits = self.actor(obs)                               # (B, n_aps, .)
-        sta_logits = sta_logits.masked_fill(self.sta_mask, -1e9)
+        sta_logits = sta_logits.masked_fill(self._mask(obs), -1e9)
         return torch.distributions.Categorical(logits=sta_logits), torch.distributions.Categorical(logits=mcs_logits)
 
 
@@ -300,7 +312,7 @@ class MessageMAPPO(MAPPO):
             others = torch.cat([msgs[:, j] for j in range(self.n_aps) if j != i], dim=-1)
             inputs.append(torch.cat([obs[:, i], others], dim=-1))
         sta_logits, mcs_logits = zip(*(actor(inputs[i]) for i, actor in enumerate(self.actors)))
-        sta_logits = torch.stack(sta_logits, dim=1).masked_fill(self.sta_mask, -1e9)
+        sta_logits = torch.stack(sta_logits, dim=1).masked_fill(self._mask(obs), -1e9)
         mcs_logits = torch.stack(mcs_logits, dim=1)
         return torch.distributions.Categorical(logits=sta_logits), torch.distributions.Categorical(logits=mcs_logits)
 
@@ -321,7 +333,7 @@ class CentralPPO(_PPOBase):
         ap_id = torch.zeros(len(h), self.n_aps, device=self.device)
         ap_id[:, i] = 1.0
         sta_logits, mcs_logits = self.heads[i](torch.cat([h, prev, ap_id], dim=-1))
-        sta_logits = sta_logits.masked_fill(self.sta_mask[i], -1e9)
+        sta_logits = sta_logits.masked_fill(self._mask_cur[:, i], -1e9)
         return torch.distributions.Categorical(logits=sta_logits), torch.distributions.Categorical(logits=mcs_logits)
 
     def _write_prev(self, prev: torch.Tensor, i: int, sta: torch.Tensor, mcs: torch.Tensor) -> torch.Tensor:
@@ -333,6 +345,7 @@ class CentralPPO(_PPOBase):
 
     def _rollout(self, obs: torch.Tensor, actions: torch.Tensor | None, deterministic: bool = False):
         """Sample (actions=None) or teacher-force stored actions; returns actions, log-prob, entropy."""
+        self._mask_cur = self._mask(obs)
         h = self.trunk(obs.reshape(len(obs), -1))
         prev = torch.zeros(len(obs), self.n_aps * (self.n_sta_actions + self.n_mcs), device=self.device)
         chosen, log_prob, entropy = [], 0.0, 0.0
@@ -465,7 +478,7 @@ class SharedCentralPPO(CentralPPO):
         ap_id = torch.zeros(len(h), self.n_aps, device=self.device)
         ap_id[:, i] = 1.0
         sta_logits, mcs_logits = self.head(torch.cat([h, self._obs[:, i], prev, ap_id], dim=-1))
-        sta_logits = sta_logits.masked_fill(self.sta_mask[i], -1e9)
+        sta_logits = sta_logits.masked_fill(self._mask_cur[:, i], -1e9)
         return torch.distributions.Categorical(logits=sta_logits), torch.distributions.Categorical(logits=mcs_logits)
 
     def _rollout(self, obs: torch.Tensor, actions: torch.Tensor | None, deterministic: bool = False):

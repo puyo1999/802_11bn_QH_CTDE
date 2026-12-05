@@ -91,7 +91,7 @@ def run_episode(env, act, observe, seed: int) -> tuple[float, float]:
 
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
-              "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef")
+              "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef", "mask_empty")
 
 
 def job_name(job: tuple) -> str:
@@ -136,6 +136,7 @@ def run_job(args, job: tuple) -> list[dict]:
         learner = cls(obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
                       gamma=args.gamma, entropy_floor=args.entropy_floor,
                       teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay,
+                      mask_empty=args.mask_empty,
                       **({"msg_bits": args.msg_bits, "msg_teacher_coef": args.msg_teacher_coef}
                          if key == "mappo_msg" else {}))
         train_env = wrap(make_oracle_env(args, topo, load))
@@ -207,6 +208,8 @@ def main() -> None:
     parser.add_argument("--msg-teacher-coef", type=float, default=0.0,
                         help="mappo_msg: weight of the intention-message target (teacher's own action) "
                              "within the imitation term; 0 = messages learned end to end only")
+    parser.add_argument("--mask-empty", action="store_true",
+                        help="learners cannot target a STA whose observed (pre-arrival) queue is empty")
     parser.add_argument("--clock-period", type=int, default=0,
                         help="append a one-hot slot phase (step mod period) to every AP's observation "
                              "(ClockObs, a shared TSF timer: 0 bits of messages); 0 = off, -1 = number of APs")

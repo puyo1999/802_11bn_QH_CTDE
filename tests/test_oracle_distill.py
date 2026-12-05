@@ -117,3 +117,20 @@ def test_intention_message_targets_and_loss():
     obs = torch.randn(1, env.n_aps, env.obs_dim)
     base = mappo.MAPPO.imitation_loss(agent, obs, teacher)
     assert torch.isfinite(base) and agent.imitation_loss(obs, teacher) > base
+
+
+@pytest.mark.parametrize("learner", ["MAPPO", "CentralPPO", "MessageMAPPO"])
+def test_mask_empty_never_targets_empty_queues(learner):
+    torch = pytest.importorskip("torch")
+    from src.agents import mappo
+
+    env = make("T5", load=0.25, steps=10)
+    agent = getattr(mappo, learner)(env.obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, hidden_dim=8,
+                                    mask_empty=True)
+    obs, _ = env.reset(seed=0)
+    for _ in range(10):
+        action, _, _ = agent.act(obs)
+        for i in range(env.n_aps):
+            sta = action[2 * i]
+            assert sta == env.mute_index or obs[i, sta] > 0
+        obs, *_ = env.step(action)
