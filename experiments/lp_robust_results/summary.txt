@@ -1,0 +1,69 @@
+===== meas
+  rand λ=5.0 sigma=0        co_tdma=72.5 lp_arf=82.1 lp_margin=102.4 lp_olla=102.4 lp_plan=102.4
+  rand λ=5.0 sigma=1        co_tdma=72.5 lp_arf=82.2 lp_margin=88.3 lp_olla=97.7 lp_plan=65.0
+  rand λ=5.0 sigma=2        co_tdma=72.5 lp_arf=80.5 lp_margin=80.7 lp_olla=93.0 lp_plan=49.6
+  rand λ=5.0 sigma=4        co_tdma=72.5 lp_arf=77.9 lp_margin=65.9 lp_olla=84.3 lp_plan=35.9
+  rand λ=5.0 sigma=6        co_tdma=72.5 lp_arf=74.2 lp_margin=58.0 lp_olla=77.5 lp_plan=32.3
+  rand λ=8.0 sigma=0        co_tdma=59.7 lp_arf=84.3 lp_margin=103.3 lp_olla=103.3 lp_plan=103.3
+  rand λ=8.0 sigma=1        co_tdma=59.7 lp_arf=83.0 lp_margin=87.9 lp_olla=97.6 lp_plan=66.1
+  rand λ=8.0 sigma=2        co_tdma=59.7 lp_arf=81.2 lp_margin=78.2 lp_olla=91.9 lp_plan=48.2
+  rand λ=8.0 sigma=4        co_tdma=59.7 lp_arf=78.6 lp_margin=63.0 lp_olla=82.1 lp_plan=35.7
+  rand λ=8.0 sigma=6        co_tdma=59.7 lp_arf=74.5 lp_margin=56.0 lp_olla=74.8 lp_plan=31.1
+  ref  λ=5.0 sigma=0        co_tdma=91.7 lp_arf=86.6 lp_margin=101.0 lp_olla=101.0 lp_plan=101.0
+  ref  λ=5.0 sigma=1        co_tdma=91.7 lp_arf=86.0 lp_margin=90.8 lp_olla=99.7 lp_plan=81.6
+  ref  λ=5.0 sigma=2        co_tdma=91.7 lp_arf=85.2 lp_margin=87.8 lp_olla=98.3 lp_plan=64.8
+  ref  λ=5.0 sigma=4        co_tdma=91.7 lp_arf=74.4 lp_margin=77.2 lp_olla=94.3 lp_plan=49.8
+  ref  λ=5.0 sigma=6        co_tdma=91.7 lp_arf=69.5 lp_margin=64.9 lp_olla=91.1 lp_plan=45.3
+  ref  λ=8.0 sigma=0        co_tdma=86.4 lp_arf=88.9 lp_margin=102.3 lp_olla=102.3 lp_plan=102.3
+  ref  λ=8.0 sigma=1        co_tdma=86.4 lp_arf=87.3 lp_margin=89.3 lp_olla=99.1 lp_plan=77.3
+  ref  λ=8.0 sigma=2        co_tdma=86.4 lp_arf=87.0 lp_margin=82.5 lp_olla=96.6 lp_plan=63.0
+  ref  λ=8.0 sigma=4        co_tdma=86.4 lp_arf=81.1 lp_margin=68.2 lp_olla=91.7 lp_plan=49.0
+  ref  λ=8.0 sigma=6        co_tdma=86.4 lp_arf=70.4 lp_margin=61.0 lp_olla=85.5 lp_plan=39.1
+===== fading
+  rand λ=5.0 gm0.996        co_tdma=69.7 lp_arf=61.7 lp_csi0=89.3 lp_csi1=83.5 lp_csi20=66.4 lp_csi5=76.0 lp_olla=74.7 lp_outage=68.3 lp_plan=52.4
+  rand λ=5.0 rayleigh       co_tdma=65.4 lp_arf=57.3 lp_csi0=84.9 lp_csi1=62.4 lp_olla=67.0 lp_outage=74.3 lp_plan=64.0
+  rand λ=8.0 gm0.996        co_tdma=56.2 lp_arf=60.7 lp_csi0=83.5 lp_csi1=76.1 lp_csi20=60.6 lp_csi5=68.8 lp_olla=70.8 lp_outage=63.9 lp_plan=50.6
+  rand λ=8.0 rayleigh       co_tdma=50.6 lp_arf=53.2 lp_csi0=79.1 lp_csi1=53.2 lp_olla=56.8 lp_outage=63.9 lp_plan=55.3
+  ref  λ=5.0 gm0.996        co_tdma=90.4 lp_arf=63.9 lp_csi0=95.7 lp_csi1=93.2 lp_csi20=79.7 lp_csi5=88.4 lp_olla=87.5 lp_outage=80.5 lp_plan=63.6
+  ref  λ=5.0 rayleigh       co_tdma=87.2 lp_arf=56.8 lp_csi0=92.8 lp_csi1=80.3 lp_olla=82.0 lp_outage=87.8 lp_plan=71.7
+  ref  λ=8.0 gm0.996        co_tdma=82.5 lp_arf=68.1 lp_csi0=88.8 lp_csi1=84.5 lp_csi20=74.1 lp_csi5=80.3 lp_olla=80.9 lp_outage=74.2 lp_plan=63.7
+  ref  λ=8.0 rayleigh       co_tdma=77.3 lp_arf=56.2 lp_csi0=84.2 lp_csi1=69.8 lp_olla=67.7 lp_outage=76.1 lp_plan=65.2
+===== traffic
+  rand λ=5.0 hetero         co_tdma=66.3 lp_ewma=101.8 lp_plan=99.2
+  rand λ=5.0 lam_err=+0.25  co_tdma=72.5 lp_ewma=102.0 lp_plan=99.8
+  rand λ=5.0 lam_err=+1     co_tdma=72.5 lp_ewma=100.9 lp_plan=85.5
+  rand λ=5.0 lam_err=-0.25  co_tdma=72.5 lp_ewma=102.1 lp_plan=98.8
+  rand λ=5.0 lam_err=-0.5   co_tdma=72.5 lp_ewma=101.5 lp_plan=93.4
+  rand λ=5.0 lam_err=0      co_tdma=72.5 lp_plan=102.4
+  rand λ=5.0 onoff          co_tdma=74.6 lp_ewma=99.8 lp_plan=99.8
+  rand λ=8.0 hetero         co_tdma=58.7 lp_ewma=103.1 lp_plan=99.6
+  rand λ=8.0 lam_err=+0.25  co_tdma=59.7 lp_ewma=102.8 lp_plan=100.5
+  rand λ=8.0 lam_err=+1     co_tdma=59.7 lp_ewma=100.9 lp_plan=82.9
+  rand λ=8.0 lam_err=-0.25  co_tdma=59.7 lp_ewma=103.2 lp_plan=101.6
+  rand λ=8.0 lam_err=-0.5   co_tdma=59.7 lp_ewma=102.6 lp_plan=97.3
+  rand λ=8.0 lam_err=0      co_tdma=59.7 lp_plan=103.3
+  rand λ=8.0 onoff          co_tdma=63.1 lp_ewma=99.8 lp_plan=97.1
+  ref  λ=5.0 hetero         co_tdma=84.9 lp_ewma=101.9 lp_plan=99.2
+  ref  λ=5.0 lam_err=+0.25  co_tdma=91.7 lp_ewma=100.8 lp_plan=96.6
+  ref  λ=5.0 lam_err=+1     co_tdma=91.7 lp_ewma=100.2 lp_plan=86.9
+  ref  λ=5.0 lam_err=-0.25  co_tdma=91.7 lp_ewma=101.0 lp_plan=98.6
+  ref  λ=5.0 lam_err=-0.5   co_tdma=91.7 lp_ewma=100.2 lp_plan=92.3
+  ref  λ=5.0 lam_err=0      co_tdma=91.7 lp_plan=101.0
+  ref  λ=5.0 onoff          co_tdma=95.4 lp_ewma=99.3 lp_plan=100.7
+  ref  λ=8.0 hetero         co_tdma=79.8 lp_ewma=102.1 lp_plan=100.2
+  ref  λ=8.0 lam_err=+0.25  co_tdma=86.4 lp_ewma=102.1 lp_plan=101.2
+  ref  λ=8.0 lam_err=+1     co_tdma=86.4 lp_ewma=100.9 lp_plan=79.4
+  ref  λ=8.0 lam_err=-0.25  co_tdma=86.4 lp_ewma=102.4 lp_plan=99.6
+  ref  λ=8.0 lam_err=-0.5   co_tdma=86.4 lp_ewma=102.0 lp_plan=94.7
+  ref  λ=8.0 lam_err=0      co_tdma=86.4 lp_plan=102.3
+  ref  λ=8.0 onoff          co_tdma=85.5 lp_ewma=98.6 lp_plan=96.0
+===== mobility
+  rand λ=8.0 shift=1        co_tdma=59.8 lp_fresh=103.6 lp_stale=69.6 lp_stale_arf=83.5 lp_stale_olla=97.1
+  rand λ=8.0 shift=3        co_tdma=62.0 lp_fresh=105.4 lp_stale=48.4 lp_stale_arf=79.7 lp_stale_olla=82.6
+  rand λ=8.0 shift=5        co_tdma=63.7 lp_fresh=105.5 lp_stale=36.9 lp_stale_arf=75.8 lp_stale_olla=71.5
+  ref  λ=8.0 shift=1        co_tdma=80.0 lp_fresh=104.3 lp_stale=65.1 lp_stale_arf=87.4 lp_stale_olla=100.0
+  ref  λ=8.0 shift=3        co_tdma=80.7 lp_fresh=105.0 lp_stale=54.5 lp_stale_arf=86.1 lp_stale_olla=93.0
+  ref  λ=8.0 shift=5        co_tdma=84.4 lp_fresh=105.0 lp_stale=38.0 lp_stale_arf=77.8 lp_stale_olla=83.3
+learners, no mismatch, T1 T3-T6: {('5.0', 'central+arf/sampled'): np.float64(70.4), ('5.0', 'central+genie/sampled'): np.float64(81.5), ('5.0', 'central+learned/sampled'): np.float64(62.4), ('5.0', 'co_tdma'): np.float64(91.5), ('5.0', 'mappo+arf/sampled'): np.float64(61.0), ('5.0', 'mappo+genie/sampled'): np.float64(77.9), ('5.0', 'mappo+learned/sampled'): np.float64(59.2), ('8.0', 'central+arf/sampled'): np.float64(69.2), ('8.0', 'central+genie/sampled'): np.float64(82.8), ('8.0', 'central+learned/sampled'): np.float64(67.4), ('8.0', 'co_tdma'): np.float64(86.5), ('8.0', 'mappo+arf/sampled'): np.float64(63.7), ('8.0', 'mappo+genie/sampled'): np.float64(81.5), ('8.0', 'mappo+learned/sampled'): np.float64(63.7)}
+learners, rayleigh, T3 T6: {('5.0', 'central+arf/sampled'): np.float64(51.7), ('5.0', 'central+genie/sampled'): np.float64(67.5), ('5.0', 'central+learned/sampled'): np.float64(46.9), ('5.0', 'co_tdma'): np.float64(76.5), ('5.0', 'mappo+arf/sampled'): np.float64(41.1), ('5.0', 'mappo+genie/sampled'): np.float64(66.1), ('5.0', 'mappo+learned/sampled'): np.float64(45.3), ('8.0', 'central+arf/sampled'): np.float64(48.6), ('8.0', 'central+genie/sampled'): np.float64(70.7), ('8.0', 'central+learned/sampled'): np.float64(43.6), ('8.0', 'co_tdma'): np.float64(68.9), ('8.0', 'mappo+arf/sampled'): np.float64(41.1), ('8.0', 'mappo+genie/sampled'): np.float64(69.3), ('8.0', 'mappo+learned/sampled'): np.float64(43.8)}
+learners staleness T3 T4 T6 λ8: {('central+genie', '0.0'): np.float64(83.9), ('central+genie', '1.0'): np.float64(83.8), ('central+genie', '3.0'): np.float64(82.4), ('central+genie', '5.0'): np.float64(74.9), ('mappo+genie', '0.0'): np.float64(83.9), ('mappo+genie', '1.0'): np.float64(83.4), ('mappo+genie', '3.0'): np.float64(81.5), ('mappo+genie', '5.0'): np.float64(76.3)}
