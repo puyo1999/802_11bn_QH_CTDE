@@ -409,6 +409,8 @@ def collect_teacher_data(env, teacher, episodes: int, reward_scale: float = 1.0,
     obs_all, act_all, ret_all, totals = [], [], [], []
     for ep in range(episodes):
         obs, _ = env.reset(seed=seed * 100_000 + 50_000 + ep)
+        if hasattr(teacher, "reset"):
+            teacher.reset()
         done, rewards, total = False, [], 0.0
         while not done:
             action = np.asarray(teacher(env), dtype=np.int32)
@@ -436,6 +438,8 @@ def train_mappo(env, learner: _PPOBase, episodes: int, reward_scale: float = 1.0
     for ep in range(episodes):
         learner.set_progress(ep / max(episodes, 1))
         obs, _ = env.reset(seed=seed * 100_000 + ep)
+        if teacher is not None and hasattr(teacher, "reset"):
+            teacher.reset()
         rollout = Rollout()
         done, total = False, 0.0
         label = teacher is not None and learner.teacher_coef > 0

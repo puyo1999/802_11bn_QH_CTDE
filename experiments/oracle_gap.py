@@ -45,6 +45,7 @@ from src.envs.mcs_control import MCS_CONTROL
 from src.envs.topology_registry import get_registry
 from src.training.baseline_policies import BaselinePolicy
 from src.training.oracle_policy import exact_oracle_actions
+from src.training.lp_scheduler import LPScheduler
 
 BASELINES = ["random", "greedy", "round_robin", "oracle", "co_tdma", "exact_oracle"]
 LEARNERS = {"mappo": ("MAPPO (0-bit)", MAPPO), "central": ("CentralPPO (∞-bit)", CentralPPO),
@@ -53,7 +54,7 @@ REFERENCE = "exact_oracle"
 LABELS = {
     "random": "Random", "greedy": "Greedy (ARF)", "round_robin": "Round-robin (ARF)",
     "oracle": "All-transmit SINR heuristic", "co_tdma": "Co-TDMA", "exact_oracle": "Exact oracle",
-    "causal_oracle": "Causal oracle",
+    "causal_oracle": "Causal oracle", "lp_mw": "LP time-sharing teacher (lp_mw)",
 }
 MCS_LABELS = {"learned": "", "arf": " + ARF MCS", "genie": " + genie MCS"}
 
@@ -76,17 +77,46 @@ def make_oracle_env(args, topo, load: float):
     return make_env(env_cfg, topology=topo, topology_file=experiment.topology_file)
 
 
-def run_episode(env, act, observe, seed: int) -> tuple[float, float]:
-    """Returns (system throughput, arrival bound = initial backlog + all arrivals)."""
+class LPTeacher:
+    """LP time-sharing teacher (lp_mw, src/training/lp_scheduler.py) as a callable teacher(env).
+
+    It plans with the mean link tables and the given arrival rate, and its deficit counter advances along
+    whatever trajectory it labels (the student's own states during training). reset() starts a new episode."""
+
+    def __init__(self, lam: float):
+        self.lam = lam
+        self.sched = LPScheduler("lp_mw", lam)
+
+    def reset(self) -> None:
+        self.sched.reset()
+
+    def __call__(self, env) -> np.ndarray:
+        return self.sched.act(env)
+
+
+def run_episode(env, act, observe, seed: int, teacher=None) -> tuple[float, float] | tuple[float, float, float]:
+    """Returns (system throughput, arrival bound = initial backlog + all arrivals).
+
+    With `teacher` given, also returns the imitation fidelity: the fraction of AP decisions (STA or mute) in
+    which the policy picks the teacher's choice for the state the policy reached."""
     obs, _ = env.reset(seed=seed)
+    if teacher is not None:
+        teacher.reset()
     bound = float(env.queues().sum())
-    total, done = 0.0, False
+    total, done, agree, decisions = 0.0, False, 0, 0
     while not done:
         bound += float(env.peek_arrivals().sum())
-        obs, _, done, _, info = env.step(act(obs))
+        action = act(obs)
+        if teacher is not None:
+            label = np.asarray(teacher(env))
+            agree += int((np.asarray(action)[0::2] == label[0::2]).sum())
+            decisions += len(label) // 2
+        obs, _, done, _, info = env.step(action)
         if observe:
             observe(info)
         total += info["system_throughput"]
+    if teacher is not None:
+        return total, bound, agree / max(decisions, 1)
     return total, bound
 
 
@@ -116,14 +146,21 @@ def run_job(args, job: tuple) -> list[dict]:
     eval_seed = 10_000 + seed
     rows, extra = [], {}
 
-    def record(policy, thp, bound):
-        rows.append({"load": load, "topology": topo_id, "seed": seed, "policy": policy,
-                     "throughput": thp, "arrival_bound": bound})
+    def record(policy, thp, bound, fidelity=None):
+        row = {"load": load, "topology": topo_id, "seed": seed, "policy": policy,
+               "throughput": thp, "arrival_bound": bound}
+        if fidelity is not None:
+            row["fidelity"] = fidelity
+        rows.append(row)
 
     if kind == "baselines":
         for name in BASELINES + (["causal_oracle"] if args.causal_oracle else []):
             policy = BaselinePolicy(name, seed=eval_seed)
             record(name, *run_episode(env, lambda o, p=policy: p.act(env), policy.observe, eval_seed))
+        if args.teacher == "lp":
+            lp = LPTeacher(load)
+            lp.reset()
+            record("lp_mw", *run_episode(env, lambda o: lp(env), None, eval_seed))
     else:
         key, mcs = job[4:]
         _, cls = LEARNERS[key]
@@ -141,7 +178,10 @@ def run_job(args, job: tuple) -> list[dict]:
                          if key == "mappo_msg" else {}))
         train_env = wrap(make_oracle_env(args, topo, load))
         reward_scale = 1.0 / (10.0 * env.n_aps)
-        teacher = lambda e: exact_oracle_actions(e, causal=(args.teacher == "causal"))
+        if args.teacher == "lp":
+            teacher = LPTeacher(load)
+        else:
+            teacher = lambda e: exact_oracle_actions(e, causal=(args.teacher == "causal"))
         start = time.time()
         if args.bc_episodes > 0:
             data = collect_teacher_data(train_env, teacher, args.bc_episodes, reward_scale, args.gamma, seed)
@@ -156,7 +196,8 @@ def run_job(args, job: tuple) -> list[dict]:
         for mode in ("argmax", "sampled"):
             torch.manual_seed(eval_seed)
             act = lambda o, d=(mode == "argmax"): learner.act(o, deterministic=d)[0]
-            record(f"{key}+{mcs}/{mode}", *run_episode(eval_env, act, None, eval_seed))
+            judge = LPTeacher(load) if args.teacher == "lp" else None
+            record(f"{key}+{mcs}/{mode}", *run_episode(eval_env, act, None, eval_seed, teacher=judge))
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w") as handle:
@@ -196,7 +237,7 @@ def main() -> None:
     parser.add_argument("--gamma", type=float, default=0.99, help="PPO discount factor")
     parser.add_argument("--entropy-floor", type=float, default=0.0,
                         help="entropy bonus never decays below this fraction of its start value")
-    parser.add_argument("--teacher", default="causal", choices=["causal", "genie"],
+    parser.add_argument("--teacher", default="causal", choices=["causal", "genie", "lp"],
                         help="oracle used as the distillation teacher (causal: pre-arrival queues)")
     parser.add_argument("--bc-episodes", type=int, default=0,
                         help="teacher episodes for behavior-cloning pre-training (0 = none)")
@@ -241,7 +282,7 @@ def main() -> None:
         rows = [row for job_rows in pool.map(run_job, [args] * len(jobs), jobs) for row in job_rows]
 
     with open(os.path.join(args.out, "oracle_gap.csv"), "w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(dict.fromkeys(k for r in rows for k in r)), restval="")
         writer.writeheader()
         writer.writerows(rows)
     summary = summarize(rows, args)
