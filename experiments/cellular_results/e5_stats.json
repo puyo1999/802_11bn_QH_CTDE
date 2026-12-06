@@ -1,0 +1,476 @@
+{
+ "C3U2": {
+  "full_reuse": [
+   97.92,
+   1.61,
+   137.8
+  ],
+  "oracle_minus_full_reuse": [
+   2.08,
+   1.61,
+   2.9
+  ],
+  "greedy_muting": [
+   99.4,
+   0.54,
+   417.9
+  ],
+  "oracle_minus_greedy_muting": [
+   0.6,
+   0.54,
+   2.5
+  ],
+  "causal_full_reuse": [
+   97.23,
+   1.62,
+   135.6
+  ],
+  "oracle_minus_causal_full_reuse": [
+   2.77,
+   1.62,
+   3.9
+  ],
+  "causal_greedy": [
+   97.77,
+   0.91,
+   243.0
+  ],
+  "oracle_minus_causal_greedy": [
+   2.23,
+   0.91,
+   5.6
+  ],
+  "greedy_minus_full_reuse": [
+   1.48,
+   1.19,
+   2.8
+  ],
+  "better_causal": [
+   97.97,
+   0.92,
+   241.3
+  ],
+  "better_causal_is_greedy": 6,
+  "mappo_argmax": [
+   96.95,
+   1.58,
+   138.8
+  ],
+  "mappo_argmax_minus_better_causal": [
+   -1.02,
+   0.82,
+   -2.8
+  ],
+  "mappo_argmax_minus_causal_full_reuse": [
+   -0.28,
+   0.2,
+   -3.2
+  ],
+  "mappo_sampled": [
+   96.51,
+   1.69,
+   129.0
+  ],
+  "mappo_sampled_minus_better_causal": [
+   -1.46,
+   0.95,
+   -3.5
+  ],
+  "mappo_sampled_minus_causal_full_reuse": [
+   -0.72,
+   0.31,
+   -5.2
+  ],
+  "mappo_argmax_minus_sampled": [
+   0.44,
+   0.19,
+   5.2
+  ],
+  "mappo_curve_last50_vs_prev50_pct": [
+   -1.53,
+   0.82,
+   -4.2
+  ],
+  "mappo_train_minutes_median": 16.6
+ },
+ "C3U4": {
+  "full_reuse": [
+   97.62,
+   1.72,
+   128.4
+  ],
+  "oracle_minus_full_reuse": [
+   2.38,
+   1.72,
+   3.1
+  ],
+  "greedy_muting": [
+   99.09,
+   0.59,
+   377.1
+  ],
+  "oracle_minus_greedy_muting": [
+   0.91,
+   0.59,
+   3.4
+  ],
+  "causal_full_reuse": [
+   96.09,
+   1.83,
+   118.8
+  ],
+  "oracle_minus_causal_full_reuse": [
+   3.91,
+   1.83,
+   4.8
+  ],
+  "causal_greedy": [
+   96.62,
+   0.9,
+   244.0
+  ],
+  "oracle_minus_causal_greedy": [
+   3.38,
+   0.9,
+   8.5
+  ],
+  "greedy_minus_full_reuse": [
+   1.47,
+   1.26,
+   2.6
+  ],
+  "better_causal": [
+   96.84,
+   1.01,
+   215.9
+  ],
+  "better_causal_is_greedy": 5,
+  "mappo_argmax": [
+   95.2,
+   2.31,
+   93.4
+  ],
+  "mappo_argmax_minus_better_causal": [
+   -1.64,
+   1.45,
+   -2.6
+  ],
+  "mappo_argmax_minus_causal_full_reuse": [
+   -0.89,
+   0.6,
+   -3.3
+  ],
+  "mappo_sampled": [
+   92.9,
+   2.08,
+   100.9
+  ],
+  "mappo_sampled_minus_better_causal": [
+   -3.95,
+   1.21,
+   -7.4
+  ],
+  "mappo_sampled_minus_causal_full_reuse": [
+   -3.2,
+   0.45,
+   -16.2
+  ],
+  "mappo_argmax_minus_sampled": [
+   2.3,
+   0.32,
+   16.5
+  ],
+  "mappo_curve_last50_vs_prev50_pct": [
+   0.32,
+   0.86,
+   0.8
+  ],
+  "mappo_train_minutes_median": 15.9
+ },
+ "C7U2": {
+  "full_reuse": [
+   82.32,
+   3.24,
+   57.4
+  ],
+  "oracle_minus_full_reuse": [
+   17.68,
+   3.24,
+   12.3
+  ],
+  "greedy_muting": [
+   93.58,
+   1.31,
+   161.3
+  ],
+  "oracle_minus_greedy_muting": [
+   6.42,
+   1.31,
+   11.1
+  ],
+  "causal_full_reuse": [
+   81.72,
+   3.24,
+   57.1
+  ],
+  "oracle_minus_causal_full_reuse": [
+   18.28,
+   3.24,
+   12.8
+  ],
+  "causal_greedy": [
+   89.16,
+   1.4,
+   144.3
+  ],
+  "oracle_minus_causal_greedy": [
+   10.84,
+   1.4,
+   17.5
+  ],
+  "greedy_minus_full_reuse": [
+   11.26,
+   2.03,
+   12.5
+  ],
+  "better_causal": [
+   89.16,
+   1.4,
+   144.3
+  ],
+  "better_causal_is_greedy": 10,
+  "mappo_argmax": [
+   81.49,
+   3.27,
+   56.3
+  ],
+  "mappo_argmax_minus_better_causal": [
+   -7.67,
+   2.09,
+   -8.3
+  ],
+  "mappo_argmax_minus_causal_full_reuse": [
+   -0.23,
+   0.59,
+   -0.9
+  ],
+  "mappo_sampled": [
+   80.83,
+   3.38,
+   54.1
+  ],
+  "mappo_sampled_minus_better_causal": [
+   -8.33,
+   2.17,
+   -8.7
+  ],
+  "mappo_sampled_minus_causal_full_reuse": [
+   -0.89,
+   0.6,
+   -3.3
+  ],
+  "mappo_argmax_minus_sampled": [
+   0.66,
+   0.31,
+   4.9
+  ],
+  "mappo_curve_last50_vs_prev50_pct": [
+   -0.56,
+   0.38,
+   -3.3
+  ],
+  "central_argmax": [
+   85.5,
+   83.87
+  ],
+  "central_argmax_minus_mappo_argmax": [
+   1.97,
+   7.39
+  ],
+  "central_argmax_minus_better_causal": [
+   -5.12,
+   -2.05
+  ],
+  "central_argmax_minus_full_reuse": [
+   0.41,
+   7.82
+  ],
+  "central_sampled": [
+   85.02,
+   83.54
+  ],
+  "central_sampled_minus_mappo_sampled": [
+   1.86,
+   8.06
+  ],
+  "central_sampled_minus_better_causal": [
+   -5.6,
+   -2.38
+  ],
+  "central_sampled_minus_full_reuse": [
+   -0.07,
+   7.49
+  ],
+  "central_opt_gap": [
+   14.5,
+   16.13
+  ],
+  "central_train_minutes": [
+   434.3,
+   434.2
+  ],
+  "central_curve_last100_vs_prev100_pct": [
+   0.73,
+   0.86
+  ],
+  "mappo_train_minutes_median": 20.9
+ },
+ "C7U4": {
+  "full_reuse": [
+   82.63,
+   3.42,
+   54.7
+  ],
+  "oracle_minus_full_reuse": [
+   17.37,
+   3.42,
+   11.5
+  ],
+  "greedy_muting": [
+   90.66,
+   1.68,
+   121.7
+  ],
+  "oracle_minus_greedy_muting": [
+   9.34,
+   1.68,
+   12.5
+  ],
+  "causal_full_reuse": [
+   81.33,
+   3.43,
+   53.6
+  ],
+  "oracle_minus_causal_full_reuse": [
+   18.67,
+   3.43,
+   12.3
+  ],
+  "causal_greedy": [
+   86.63,
+   1.71,
+   114.8
+  ],
+  "oracle_minus_causal_greedy": [
+   13.37,
+   1.71,
+   17.7
+  ],
+  "greedy_minus_full_reuse": [
+   8.03,
+   1.81,
+   10.0
+  ],
+  "better_causal": [
+   86.63,
+   1.71,
+   114.8
+  ],
+  "better_causal_is_greedy": 10,
+  "mappo_argmax": [
+   79.47,
+   3.95,
+   45.5
+  ],
+  "mappo_argmax_minus_better_causal": [
+   -7.16,
+   2.32,
+   -7.0
+  ],
+  "mappo_argmax_minus_causal_full_reuse": [
+   -1.85,
+   0.61,
+   -6.8
+  ],
+  "mappo_sampled": [
+   76.93,
+   3.91,
+   44.6
+  ],
+  "mappo_sampled_minus_better_causal": [
+   -9.7,
+   2.28,
+   -9.6
+  ],
+  "mappo_sampled_minus_causal_full_reuse": [
+   -4.39,
+   0.66,
+   -15.0
+  ],
+  "mappo_argmax_minus_sampled": [
+   2.54,
+   0.34,
+   17.1
+  ],
+  "mappo_curve_last50_vs_prev50_pct": [
+   0.51,
+   0.49,
+   2.3
+  ],
+  "central_argmax": [
+   79.63,
+   85.64
+  ],
+  "central_argmax_minus_mappo_argmax": [
+   7.52,
+   -0.41
+  ],
+  "central_argmax_minus_better_causal": [
+   -3.93,
+   -3.78
+  ],
+  "central_argmax_minus_full_reuse": [
+   3.18,
+   -3.04
+  ],
+  "central_sampled": [
+   77.37,
+   83.59
+  ],
+  "central_sampled_minus_mappo_sampled": [
+   7.46,
+   0.06
+  ],
+  "central_sampled_minus_better_causal": [
+   -6.18,
+   -5.84
+  ],
+  "central_sampled_minus_full_reuse": [
+   0.93,
+   -5.09
+  ],
+  "central_opt_gap": [
+   20.37,
+   14.36
+  ],
+  "central_train_minutes": [
+   438.6,
+   437.5
+  ],
+  "central_curve_last100_vs_prev100_pct": [
+   0.99,
+   -0.59
+  ],
+  "mappo_train_minutes_median": 21.2
+ },
+ "headroom_greedy_C7_minus_C3_U2": [
+  5.81,
+  1.29,
+  10.2
+ ],
+ "headroom_greedy_C7_minus_C3_U4": [
+  8.44,
+  1.57,
+  12.1
+ ]
+}

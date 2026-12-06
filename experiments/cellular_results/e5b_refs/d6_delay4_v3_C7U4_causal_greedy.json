@@ -1,0 +1,1 @@
+[{"drop": 6, "C": 7, "U": 4, "policy": "causal_greedy", "throughput": 23.879670025000035, "delivery": NaN, "log_utility": -7.639544432492799, "p5_rate": 0.32534650999999637, "slot_utility": 28.040483190259664, "bler": 0.0, "n_ues": 28, "zero_rate_share": 0.0, "mute_share": 0.10075, "seconds": 40.71366810798645}]
