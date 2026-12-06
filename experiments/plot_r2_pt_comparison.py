@@ -11,7 +11,7 @@ from scipy.stats import wilcoxon
 ROOT = sys.argv[1]
 OUT = sys.argv[2]
 R = os.path.join(ROOT, "experiments")
-plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["font.family"] = ["Malgun Gothic", "NanumGothic", "NanumSquareRound"]
 plt.rcParams["axes.unicode_minus"] = False
 
 learn = defaultdict(dict)
