@@ -55,6 +55,7 @@ LABELS = {
     "random": "Random", "greedy": "Greedy (ARF)", "round_robin": "Round-robin (ARF)",
     "oracle": "All-transmit SINR heuristic", "co_tdma": "Co-TDMA", "exact_oracle": "Exact oracle",
     "causal_oracle": "Causal oracle", "lp_mw": "LP time-sharing teacher (lp_mw)",
+    "lp_clock20": "LP periodic teacher (lp_clock, P=20)", "lp_clock10": "LP periodic teacher (lp_clock, P=10)",
 }
 MCS_LABELS = {"learned": "", "arf": " + ARF MCS", "genie": " + genie MCS"}
 
@@ -63,6 +64,8 @@ def label(policy: str) -> str:
     """'mappo+arf/sampled' -> 'MAPPO (0-bit) + ARF MCS, sampled'."""
     if policy in LABELS:
         return LABELS[policy]
+    if "/" not in policy:
+        return policy
     learner, mode = policy.split("/")
     key, mcs = learner.split("+")
     return f"{LEARNERS[key][0]}{MCS_LABELS[mcs]}, {mode}"
@@ -83,9 +86,9 @@ class LPTeacher:
     It plans with the mean link tables and the given arrival rate, and its deficit counter advances along
     whatever trajectory it labels (the student's own states during training). reset() starts a new episode."""
 
-    def __init__(self, lam: float):
+    def __init__(self, lam: float, name: str = "lp_mw", period: int = 20):
         self.lam = lam
-        self.sched = LPScheduler("lp_mw", lam)
+        self.sched = LPScheduler(name, lam, period=period)
 
     def reset(self) -> None:
         self.sched.reset()
@@ -157,10 +160,11 @@ def run_job(args, job: tuple) -> list[dict]:
         for name in BASELINES + (["causal_oracle"] if args.causal_oracle else []):
             policy = BaselinePolicy(name, seed=eval_seed)
             record(name, *run_episode(env, lambda o, p=policy: p.act(env), policy.observe, eval_seed))
-        if args.teacher == "lp":
-            lp = LPTeacher(load)
-            lp.reset()
-            record("lp_mw", *run_episode(env, lambda o: lp(env), None, eval_seed))
+        if args.teacher in ("lp", "lp_clock"):
+            for name in ("lp_mw", "lp_clock"):
+                lp = LPTeacher(load, name, args.lp_period)
+                record(name if name == "lp_mw" else f"lp_clock{args.lp_period}",
+                       *run_episode(env, lambda o, t=lp: t(env), None, eval_seed))
     else:
         key, mcs = job[4:]
         _, cls = LEARNERS[key]
@@ -178,8 +182,8 @@ def run_job(args, job: tuple) -> list[dict]:
                          if key == "mappo_msg" else {}))
         train_env = wrap(make_oracle_env(args, topo, load))
         reward_scale = 1.0 / (10.0 * env.n_aps)
-        if args.teacher == "lp":
-            teacher = LPTeacher(load)
+        if args.teacher in ("lp", "lp_clock"):
+            teacher = LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period)
         else:
             teacher = lambda e: exact_oracle_actions(e, causal=(args.teacher == "causal"))
         start = time.time()
@@ -196,7 +200,8 @@ def run_job(args, job: tuple) -> list[dict]:
         for mode in ("argmax", "sampled"):
             torch.manual_seed(eval_seed)
             act = lambda o, d=(mode == "argmax"): learner.act(o, deterministic=d)[0]
-            judge = LPTeacher(load) if args.teacher == "lp" else None
+            judge = (LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period)
+                     if args.teacher in ("lp", "lp_clock") else None)
             record(f"{key}+{mcs}/{mode}", *run_episode(eval_env, act, None, eval_seed, teacher=judge))
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -237,8 +242,10 @@ def main() -> None:
     parser.add_argument("--gamma", type=float, default=0.99, help="PPO discount factor")
     parser.add_argument("--entropy-floor", type=float, default=0.0,
                         help="entropy bonus never decays below this fraction of its start value")
-    parser.add_argument("--teacher", default="causal", choices=["causal", "genie", "lp"],
+    parser.add_argument("--teacher", default="causal", choices=["causal", "genie", "lp", "lp_clock"],
                         help="oracle used as the distillation teacher (causal: pre-arrival queues)")
+    parser.add_argument("--lp-period", type=int, default=20,
+                        help="period of the lp_clock teacher; use --clock-period with the same value")
     parser.add_argument("--bc-episodes", type=int, default=0,
                         help="teacher episodes for behavior-cloning pre-training (0 = none)")
     parser.add_argument("--bc-epochs", type=int, default=20)

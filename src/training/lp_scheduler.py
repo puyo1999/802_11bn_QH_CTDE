@@ -17,6 +17,10 @@ Policies
           u with the largest credit, credit_u -= 1). An AP whose target STA has an empty queue stays silent.
   lp_mw : in every slot, picks among the support of p the u that delivers the most from the current
           (pre-arrival) queues, ties broken by the deficit counter.
+  lp_clock : periodic realization for a shared slot clock (TSF): p is rounded to integer counts over
+          `period` slots (largest remainder), ordered once by a deficit counter, and slot t plays entry
+          t mod period. The choice depends only on the slot phase, so APs that share the clock and the
+          plan reproduce it without exchanging state. An AP whose target STA has an empty queue stays silent.
 
 Model mismatch (robustness study, experiments/lp_robust.py)
   plan_env    : environment whose link tables the LP plans with (e.g. the topology before the STAs moved).
@@ -140,11 +144,28 @@ def solve_time_sharing(combos: np.ndarray, rates: np.ndarray, lam: np.ndarray, n
     return p / p.sum()
 
 
+def clock_cycle(p: np.ndarray, period: int) -> np.ndarray:
+    """Support-row index for every phase 0..period-1: counts by largest remainder, order by a deficit counter."""
+    counts = np.floor(p * period).astype(int)
+    rest = period - counts.sum()
+    if rest > 0:
+        counts[np.argsort(-(p * period - counts), kind="stable")[:rest]] += 1
+    credit, left, cycle = np.zeros(len(p)), counts.astype(float), []
+    share = counts / period
+    for _ in range(period):
+        credit += share
+        row = int(np.argmax(np.where(left > 0, credit, -np.inf)))
+        credit[row] -= 1.0
+        left[row] -= 1
+        cycle.append(row)
+    return np.asarray(cycle)
+
+
 class LPScheduler:
     def __init__(self, name: str, lam, *, plan_env=None, sigma_db: float = 0.0, meas_seed: int = 0,
                  mcs_mode: str = "plan", margin_db: float = 0.0, csi_delay: int = 0, n_mc: int = 256,
-                 lam_mode: str = "fixed", ewma: float = 0.05, resolve_every: int = 20):
-        if name not in ("lp_ts", "lp_mw"):
+                 lam_mode: str = "fixed", ewma: float = 0.05, resolve_every: int = 20, period: int = 20):
+        if name not in ("lp_ts", "lp_mw", "lp_clock"):
             raise ValueError(name)
         if mcs_mode not in MCS_MODES:
             raise ValueError(mcs_mode)
@@ -154,6 +175,7 @@ class LPScheduler:
         self.plan_env, self.sigma_db, self.meas_seed = plan_env, sigma_db, meas_seed
         self.mcs_mode, self.margin_db, self.csi_delay, self.n_mc = mcs_mode, margin_db, csi_delay, n_mc
         self.lam_mode, self.ewma, self.resolve_every = lam_mode, ewma, resolve_every
+        self.period = period
         self.reset()
 
     def reset(self):
@@ -164,6 +186,7 @@ class LPScheduler:
         self.csi_history: list = []
         self.last = None                      # (env, queues before step, chosen STAs, row, harsh) for observe()
         self.offset: dict = {}                # olla: (harsh, row, ap) -> [offset, successes]
+        self.cycles: dict = {}                # lp_clock: harsh -> support-row index of every slot phase
         self.dirty = False
 
     # ── planning ───────────────────────────────────────────────
@@ -219,7 +242,11 @@ class LPScheduler:
             cand_rates, cand_mcs = combo_rates(env, cand, signal, interference, blocks, self.margin_db, fading=old)
         credit += p
         queues = env.queues()
-        if self.name == "lp_ts":
+        if self.name == "lp_clock":
+            if harsh not in self.cycles or len(self.cycles[harsh][1]) != len(p) or not np.array_equal(self.cycles[harsh][1], p):
+                self.cycles[harsh] = (clock_cycle(p, self.period), p.copy())
+            row = int(self.cycles[harsh][0][self.slot % self.period])
+        elif self.name == "lp_ts":
             row = int(np.argmax(credit))
         else:
             sta = np.where(cand >= 0, cand, 0)
@@ -229,7 +256,7 @@ class LPScheduler:
             row = int(best[np.argmax(credit[best])])
         credit[row] -= 1.0
         stas = cand[row].copy()
-        if self.name == "lp_ts":
+        if self.name in ("lp_ts", "lp_clock"):
             stas[[i for i, s in enumerate(stas) if s >= 0 and queues[i, s] <= 0]] = -1
         self.last = (env, queues.copy(), stas.copy(), int(support[row]), harsh)
         self.slot += 1
