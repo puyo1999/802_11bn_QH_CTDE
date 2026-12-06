@@ -1,0 +1,30 @@
+pairs with LP teacher: 9  (['T1', 'T5', 'T6'], seeds [0, 1, 2])
+
+per topology, mean over seeds: throughput as % of LP teacher (kappa), fidelity F in brackets
+topology                exact_oracle                   co_tdma      central+genie/argmax     central+genie/sampled        mappo+genie/argmax       mappo+genie/sampled    mappo_msg+genie/argmax   mappo_msg+genie/sampled  rl:mappo_msg+genie/argma  rl:mappo_msg+genie/sampl
+T1                 100.1                      99.8                      99.9 [ 82.6]              98.6 [ 78.7]              61.9 [ 79.2]              88.1 [ 80.0]              93.3 [ 79.2]              91.3 [ 80.4]              72.3 [ 61.2]              88.4 [ 61.9]    
+T5                  99.2                      88.2                      70.9 [ 66.2]              86.9 [ 63.8]              40.9 [ 60.2]              61.4 [ 55.4]              49.1 [ 59.1]              60.2 [ 55.0]              29.2 [ 51.5]              64.7 [ 55.3]    
+T6                  97.9                      88.6                      60.4 [ 55.8]              80.4 [ 57.6]              61.8 [ 55.2]              66.4 [ 54.7]              63.8 [ 48.5]              65.0 [ 55.7]              45.1 [ 24.6]              63.1 [ 40.2]    
+
+H1: distilled 2-bit student vs RL-only 2-bit student
+  argmax                                                  :  +20.1 pp of exact oracle, 8/9 pairs ahead, Wilcoxon p = 0.00781
+  sampled                                                 :   +0.1 pp of exact oracle, 3/9 pairs ahead, Wilcoxon p = 0.91
+
+H2: distilled students vs Co-TDMA
+  central+genie/argmax                                    :  -15.4 pp of exact oracle, 2/9 pairs ahead, Wilcoxon p = 0.0391
+  central+genie/sampled                                   :   -3.6 pp of exact oracle, 3/9 pairs ahead, Wilcoxon p = 0.129
+  mappo+genie/argmax                                      :  -37.6 pp of exact oracle, 0/9 pairs ahead, Wilcoxon p = 0.00391
+  mappo+genie/sampled                                     :  -20.5 pp of exact oracle, 0/9 pairs ahead, Wilcoxon p = 0.00391
+  mappo_msg+genie/argmax                                  :  -23.8 pp of exact oracle, 0/9 pairs ahead, Wilcoxon p = 0.00391
+  mappo_msg+genie/sampled                                 :  -20.3 pp of exact oracle, 0/9 pairs ahead, Wilcoxon p = 0.00391
+
+H3: distilled students vs LP teacher (non-inferiority)
+  central+genie/argmax                                    :  -23.3 pp, non-inferiority (delta=5.0) one-sided p = 0.98, n = 9
+  central+genie/sampled                                   :  -11.5 pp, non-inferiority (delta=5.0) one-sided p = 0.963, n = 9
+  mappo+genie/argmax                                      :  -45.6 pp, non-inferiority (delta=5.0) one-sided p = 1, n = 9
+  mappo+genie/sampled                                     :  -28.4 pp, non-inferiority (delta=5.0) one-sided p = 1, n = 9
+  mappo_msg+genie/argmax                                  :  -31.7 pp, non-inferiority (delta=5.0) one-sided p = 0.994, n = 9
+  mappo_msg+genie/sampled                                 :  -28.2 pp, non-inferiority (delta=5.0) one-sided p = 0.998, n = 9
+
+LP teacher vs exact oracle
+  lp_mw - exact_oracle                                    :   +1.0 pp of exact oracle, 7/9 pairs ahead, Wilcoxon p = 0.0391
