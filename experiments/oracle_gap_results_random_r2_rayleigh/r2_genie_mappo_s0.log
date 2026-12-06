@@ -1,0 +1,12 @@
+﻿[learner_5.0_L14_0_mappo_genie] mappo+genie/argmax: 3506 | mappo+genie/sampled: 4465 | train 1376s
+[learner_5.0_L17_0_mappo_genie] mappo+genie/argmax: 4723 | mappo+genie/sampled: 7024 | train 1975s
+[learner_5.0_L08_0_mappo_genie] mappo+genie/argmax: 5366 | mappo+genie/sampled: 6088 | train 1811s
+
+== load λ=5.0 (throughput, % of exact oracle) ==
+topology          random          greedy     round_robin          oracle         co_tdma    exact_oracle mappo+arf/argma mappo+arf/sampl mappo+genie/arg mappo+genie/sam  arrivals
+L01          1068 ( 13%)      943 ( 11%)     1111 ( 13%)     3636 ( 43%)     4425 ( 52%)     8492 (100%)     2453 ( 29%)     2843 ( 33%)     4056 ( 48%)     4773 ( 56%)     12108
+L17          2230 ( 19%)     2777 ( 24%)     2833 ( 24%)     7559 ( 65%)     4417 ( 38%)    11672 (100%)     3479 ( 30%)     3903 ( 33%)     4723 ( 40%)     7024 ( 60%)     15057
+L14           953 ( 14%)      712 ( 10%)     1037 ( 15%)     3318 ( 49%)     4183 ( 61%)     6810 (100%)     1996 ( 29%)     2415 ( 35%)     3506 ( 51%)     4465 ( 66%)      9131
+L08          1807 ( 19%)     1785 ( 18%)     2208 ( 23%)     6564 ( 67%)     4266 ( 44%)     9744 (100%)     3578 ( 37%)     3934 ( 40%)     5366 ( 55%)     6088 ( 62%)     12151
+
+saved experiments/oracle_gap_results_random_r2_rayleigh\oracle_gap.png

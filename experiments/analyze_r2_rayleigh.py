@@ -57,3 +57,18 @@ for p in learners:
         p_value = wilcoxon(d).pvalue if len(d) > 1 and np.any(d != 0) else float("nan")
         print(f"{p:26s} - {ref:9s}: mean {d.mean():+.1f}pt, learner ahead in {(d > 0).sum()}/{len(d)} "
               f"(topology, seed) pairs, Wilcoxon signed-rank p = {p_value:.2g}")
+# Gain from perfect link adaptation (genie - ARF), for each learner and for the LP, on the same (topology, seed):
+# does the learner turn better link adaptation into as much throughput as the LP does?
+print("\ngain from genie MCS over ARF (pt of exact oracle), learner vs LP (lp_csi0 - lp_arf), same pairs")
+for algo, mode in sorted({(p.split("+")[0], p.split("/")[1]) for p in learners}):
+    g, a = f"{algo}+genie/{mode}", f"{algo}+arf/{mode}"
+    ks = [k for k in keys if g in learn[k] and a in learn[k]]
+    if not ks:
+        continue
+    gain_l = np.array([100 * (learn[k][g] - learn[k][a]) / learn[k]["exact_oracle"] for k in ks])
+    gain_lp = np.array([100 * (lp[k]["lp_csi0"] - lp[k]["lp_arf"]) / lp[k]["exact_oracle"] for k in ks])
+    d = gain_l - gain_lp
+    p_value = wilcoxon(d).pvalue if len(d) > 1 and np.any(d != 0) else float("nan")
+    print(f"{algo + '/' + mode:16s}: learner {gain_l.mean():+.1f}pt, LP {gain_lp.mean():+.1f}pt, "
+          f"learner - LP {d.mean():+.1f}pt, learner gain larger in {(d > 0).sum()}/{len(d)} pairs, "
+          f"Wilcoxon p = {p_value:.2g}")
