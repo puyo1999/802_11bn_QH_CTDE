@@ -1,6 +1,7 @@
 """Paper 4 E2: retention of distilled students relative to the LP teacher.
 
-usage: python experiments/analyze_e2.py [out.txt]
+usage: python experiments/analyze_e2.py [out.txt]           (lp_mw teacher, stage 1)
+       E2SET=clock python experiments/analyze_e2.py [out.txt]   (lp_clock teacher with ClockObs)
 
 Reads the job files of
   oracle_gap_results_e2_lp        central / mappo distilled from the LP teacher
@@ -18,7 +19,12 @@ from collections import defaultdict
 import numpy as np
 from scipy.stats import wilcoxon
 
-DIRS = {"e2_lp": "", "e2_lp_msg2": "", "e2_rl_msg2": "rl:"}
+if os.environ.get("E2SET") == "clock":
+    DIRS = {"e2c_lp": "", "e2c_lp_msg2": "", "e2c_rl_mappo": "rl:"}
+    TEACHER = "lp_clock20"
+else:
+    DIRS = {"e2_lp": "", "e2_lp_msg2": "", "e2_rl_msg2": "rl:"}
+    TEACHER = "lp_mw"
 DELTA = 5.0
 rows = defaultdict(dict)   # (load, topo, seed) -> policy -> (thp, fidelity)
 for d, prefix in DIRS.items():
@@ -28,7 +34,7 @@ for d, prefix in DIRS.items():
             if "/" in pol:
                 pol = prefix + pol
             rows[(r["load"], r["topology"], r["seed"])][pol] = (r["throughput"], r.get("fidelity"))
-keys = sorted(k for k in rows if "lp_mw" in rows[k])
+keys = sorted(k for k in rows if TEACHER in rows[k])
 students = sorted({p for k in keys for p in rows[k] if "/" in p})
 out = []
 P = out.append
@@ -41,13 +47,13 @@ def val(k, p):
 
 P("\nper topology, mean over seeds: throughput as % of LP teacher (kappa), fidelity F in brackets")
 topos = sorted({k[1] for k in keys})
-cols = ["exact_oracle", "co_tdma"] + students
+cols = ["exact_oracle", "co_tdma"] + (["lp_mw"] if TEACHER != "lp_mw" else []) + students
 P(f"{'topology':10s}" + "".join(f"{c[:24]:>26s}" for c in cols))
 for t in topos:
     ks = [k for k in keys if k[1] == t]
     line = f"{t:10s}"
     for c in cols:
-        kap = [100 * val(k, c) / val(k, "lp_mw") for k in ks if c in rows[k]]
+        kap = [100 * val(k, c) / val(k, TEACHER) for k in ks if c in rows[k]]
         fid = [rows[k][c][1] for k in ks if c in rows[k] and rows[k][c][1] is not None]
         line += f"{np.mean(kap):14.1f}" + (f" [{100*np.mean(fid):5.1f}]" if fid else " " * 8) + "    " if kap else f"{'-':>26s}"
     P(line)
@@ -68,9 +74,9 @@ def paired(a, b, label, one_sided_margin=None):
         P(f"{label:58s}: {d.mean():+6.1f} pp, non-inferiority (delta={one_sided_margin}) one-sided p = {p:.3g}, n = {len(d)}")
 
 
-P("\nH1: distilled 2-bit student vs RL-only 2-bit student")
-for mode in ("argmax", "sampled"):
-    paired(f"mappo_msg+genie/{mode}", f"rl:mappo_msg+genie/{mode}", f"  {mode}")
+P("\nH1: distilled student vs RL-only student with the same information")
+for rl in [s for s in students if s.startswith("rl:")]:
+    paired(rl[3:], rl, f"  {rl[3:]} vs {rl}")
 P("\nH2: distilled students vs Co-TDMA")
 for s in students:
     if not s.startswith("rl:"):
@@ -78,9 +84,9 @@ for s in students:
 P("\nH3: distilled students vs LP teacher (non-inferiority)")
 for s in students:
     if not s.startswith("rl:"):
-        paired(s, "lp_mw", f"  {s}", one_sided_margin=DELTA)
+        paired(s, TEACHER, f"  {s}", one_sided_margin=DELTA)
 P("\nLP teacher vs exact oracle")
-paired("lp_mw", "exact_oracle", "  lp_mw - exact_oracle")
+paired(TEACHER, "exact_oracle", f"  {TEACHER} - exact_oracle")
 print("\n".join(out))
 if len(sys.argv) > 1:
     open(sys.argv[1], "w").write("\n".join(out) + "\n")
