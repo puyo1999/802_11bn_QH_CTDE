@@ -1,0 +1,124 @@
+"""Paper 4 E2 stage 2 statistics in the form fixed in Section VI (Statistical tests).
+
+usage: python experiments/e2_paper_stats.py [out.txt]
+
+Unit = topology (seeds averaged first), n = 20 random topologies L00-L19, lambda = 5.
+Throughputs are expressed in % of the exact per-slot oracle of the same episode, so differences are
+"pp of exact oracle". U (eq. U) is not computed yet (E0); the H3 margin uses delta * T_exact as a
+stand-in and is labelled as such.
+For every comparison: mean difference, bootstrap 95% CI (10,000 resamples, seed 0),
+pairs ahead, two-sided Wilcoxon p (H1, H2) or one-sided (H3), Holm-corrected p within the family,
+and rank-biserial correlation r = (W+ - W-) / (W+ + W-).
+Also: retention kappa = T/T_LP and fidelity F per student (mean and bootstrap CI).
+"""
+import glob, json, sys
+from collections import defaultdict
+
+import numpy as np
+from scipy.stats import rankdata, wilcoxon
+
+DIRS = {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"}
+TEACHER, REF, DELTA, B = "lp_clock20", "exact_oracle", 5.0, 10000
+rows = defaultdict(dict)
+for d, prefix in DIRS.items():
+    for path in glob.glob(f"experiments/oracle_gap_results_{d}/jobs/*.json"):
+        for r in json.load(open(path))["rows"]:
+            pol = r["policy"]
+            if "/" in pol:
+                pol = prefix + pol
+            rows[(r["topology"], r["seed"])][pol] = (r["throughput"], r.get("fidelity"))
+topos = sorted({t for t, _ in rows})
+
+
+def per_topo(pol, what="pct"):
+    """mean over seeds of: pct = 100 T/T_exact, kappa = 100 T/T_LP, fid = 100 F."""
+    out = []
+    for t in topos:
+        v = []
+        for (tt, s), d in rows.items():
+            if tt != t or pol not in d or TEACHER not in d:
+                continue
+            if what == "pct":
+                v.append(100 * d[pol][0] / d[REF][0])
+            elif what == "kappa":
+                v.append(100 * d[pol][0] / d[TEACHER][0])
+            else:
+                v.append(100 * d[pol][1] if d[pol][1] is not None else np.nan)
+        out.append(np.mean(v) if v else np.nan)
+    return np.array(out)
+
+
+rng = np.random.default_rng(0)
+
+
+def boot(x):
+    x = x[~np.isnan(x)]
+    m = rng.choice(x, size=(B, len(x)), replace=True).mean(1)
+    return x.mean(), np.percentile(m, 2.5), np.percentile(m, 97.5)
+
+
+def rbc(d):
+    d = d[d != 0]
+    rk = rankdata(np.abs(d))
+    wp, wm = rk[d > 0].sum(), rk[d < 0].sum()
+    return (wp - wm) / (wp + wm)
+
+
+def holm(ps):
+    order = np.argsort(ps)
+    adj, run = np.empty(len(ps)), 0.0
+    for i, j in enumerate(order):
+        run = max(run, min(1.0, (len(ps) - i) * ps[j]))
+        adj[j] = run
+    return adj
+
+
+out = []
+P = out.append
+students = sorted({p for d in rows.values() for p in d if "/" in p and not p.startswith("rl:")})
+P(f"E2 stage 2: random topologies {topos[0]}-{topos[-1]} (n = {len(topos)}), lambda = 5, "
+  f"seeds {sorted({s for _, s in rows})}, teacher {TEACHER}, unit = topology")
+P("\nThroughput in % of exact oracle / retention kappa in % of LP teacher / fidelity F, mean [95% bootstrap CI]")
+for p in [TEACHER, "co_tdma"] + students + sorted({p for d in rows.values() for p in d if p.startswith("rl:")}):
+    m, lo, hi = boot(per_topo(p))
+    line = f"  {p:34s} T/T_exact {m:6.1f} [{lo:5.1f},{hi:5.1f}]"
+    if "/" in p:
+        k = boot(per_topo(p, "kappa"))
+        f = boot(per_topo(p, "fid"))
+        line += f" | kappa {k[0]:5.1f} [{k[1]:5.1f},{k[2]:5.1f}] | F {f[0]:5.1f} [{f[1]:5.1f},{f[2]:5.1f}]"
+    P(line)
+
+
+def family(name, pairs, alt="two-sided", shift=0.0):
+    P(f"\n{name}")
+    res = []
+    for a, b in pairs:
+        d = per_topo(a) - per_topo(b)
+        ok = ~np.isnan(d)
+        d = d[ok]
+        m, lo, hi = boot(d)
+        p = wilcoxon(d + shift, alternative=alt).pvalue
+        res.append((a, b, m, lo, hi, int((d > 0).sum()), len(d), p, rbc(d + shift)))
+    adj = holm(np.array([r[7] for r in res]))
+    for r, pa in zip(res, adj):
+        a, b, m, lo, hi, k, n, p, r_ = r
+        P(f"  {a} - {b}: {m:+6.1f} pp [{lo:+.1f},{hi:+.1f}], {k}/{n} ahead, p = {p:.3g}, Holm p = {pa:.3g}, r = {r_:+.2f}")
+
+
+rl = [(s, "rl:" + s) for s in students if any("rl:" + s in d for d in rows.values())]
+family("H1 distilled vs RL-only (same information), two-sided Wilcoxon", rl)
+family("H2 distilled vs Co-TDMA, two-sided Wilcoxon", [(s, "co_tdma") for s in students])
+family(f"H3 non-inferiority to LP teacher: H0 T_LP - T_S >= delta (= {DELTA} pp of exact oracle, stand-in for delta*U); "
+       "one-sided Wilcoxon on (T_S - T_LP + delta) > 0", [(s, TEACHER) for s in students], alt="greater", shift=DELTA)
+family("Message bits (H4, descriptive): distilled 2-bit student vs distilled MAPPO (b = 0), two-sided Wilcoxon",
+       [("mappo_msg+genie/argmax", "mappo+genie/argmax"), ("mappo_msg+genie/sampled", "mappo+genie/sampled")])
+family("Delta_obs sign: decentralized student vs centralized student (positive = decentralized delivers more)",
+       [(s, "central+genie/" + s.split("/")[1]) for s in students if not s.startswith("central")])
+P(f"\nLP teacher vs exact oracle")
+d = per_topo(TEACHER) - per_topo(REF)
+m, lo, hi = boot(d)
+P(f"  {TEACHER} - {REF}: {m:+.1f} pp [{lo:+.1f},{hi:+.1f}], {(d > 0).sum()}/{len(d)} ahead, p = {wilcoxon(d).pvalue:.3g}")
+text = "\n".join(out)
+print(text)
+if len(sys.argv) > 1:
+    open(sys.argv[1], "w").write(text + "\n")
