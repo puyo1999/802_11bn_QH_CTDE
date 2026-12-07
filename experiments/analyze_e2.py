@@ -19,13 +19,17 @@ from collections import defaultdict
 import numpy as np
 from scipy.stats import wilcoxon
 
-if os.environ.get("E2SET") == "clock":
+if os.environ.get("E2SET") == "random":
+    DIRS = {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"}
+    TEACHER = "lp_clock20"
+elif os.environ.get("E2SET") == "clock":
     DIRS = {"e2c_lp": "", "e2c_lp_msg2": "", "e2c_rl_mappo": "rl:"}
     TEACHER = "lp_clock20"
 else:
     DIRS = {"e2_lp": "", "e2_lp_msg2": "", "e2_rl_msg2": "rl:"}
     TEACHER = "lp_mw"
 DELTA = 5.0
+UNIT = os.environ.get("E2UNIT", "pair")   # "topology": average the seeds of a topology first (design, n = 20)
 rows = defaultdict(dict)   # (load, topo, seed) -> policy -> (thp, fidelity)
 for d, prefix in DIRS.items():
     for path in glob.glob(f"experiments/oracle_gap_results_{d}/jobs/*.json"):
@@ -45,6 +49,7 @@ def val(k, p):
     return rows[k][p][0] if p in rows[k] else np.nan
 
 
+P(f"test unit: {UNIT}")
 P("\nper topology, mean over seeds: throughput as % of LP teacher (kappa), fidelity F in brackets")
 topos = sorted({k[1] for k in keys})
 cols = ["exact_oracle", "co_tdma"] + (["lp_mw"] if TEACHER != "lp_mw" else []) + students
@@ -65,6 +70,11 @@ def paired(a, b, label, one_sided_margin=None):
         return
     ref = np.array([val(k, "exact_oracle") for k in ks])
     d = np.array([100 * (val(k, a) - val(k, b)) / r for k, r in zip(ks, ref)])
+    if UNIT == "topology":
+        groups = defaultdict(list)
+        for k, x in zip(ks, d):
+            groups[(k[0], k[1])].append(x)
+        d = np.array([np.mean(v) for v in groups.values()])
     if one_sided_margin is None:
         p = wilcoxon(d).pvalue if len(d) > 1 and np.any(d != 0) else float("nan")
         P(f"{label:58s}: {d.mean():+6.1f} pp of exact oracle, {int((d > 0).sum())}/{len(d)} pairs ahead, Wilcoxon p = {p:.3g}")
