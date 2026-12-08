@@ -11,7 +11,7 @@ pairs ahead, two-sided Wilcoxon p (H1, H2) or one-sided (H3), Holm-corrected p w
 and rank-biserial correlation r = (W+ - W-) / (W+ + W-).
 Also: retention kappa = T/T_LP and fidelity F per student (mean and bootstrap CI).
 """
-import glob, json, sys
+import glob, json, os, sys
 from collections import defaultdict
 
 import numpy as np
@@ -19,6 +19,11 @@ from scipy.stats import rankdata, wilcoxon
 
 DIRS = {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"}
 TEACHER, REF, DELTA, B = "lp_clock20", "exact_oracle", 5.0, 10000
+# E2REF=U: express throughputs as rho = T / U_ep with U from experiments/e0_upper_bound.json (E0), so that
+# differences are pp of U and the H3 margin is delta * U as defined in the manuscript.
+USE_U = os.environ.get("E2REF") == "U"
+U = json.load(open("experiments/e0_upper_bound.json")) if USE_U else None
+REFNAME = "U" if USE_U else "exact oracle"
 rows = defaultdict(dict)
 for d, prefix in DIRS.items():
     for path in glob.glob(f"experiments/oracle_gap_results_{d}/jobs/*.json"):
@@ -39,7 +44,7 @@ def per_topo(pol, what="pct"):
             if tt != t or pol not in d or TEACHER not in d:
                 continue
             if what == "pct":
-                v.append(100 * d[pol][0] / d[REF][0])
+                v.append(100 * d[pol][0] / (U[t]["U_ep"] if USE_U else d[REF][0]))
             elif what == "kappa":
                 v.append(100 * d[pol][0] / d[TEACHER][0])
             else:
@@ -78,10 +83,10 @@ P = out.append
 students = sorted({p for d in rows.values() for p in d if "/" in p and not p.startswith("rl:")})
 P(f"E2 stage 2: random topologies {topos[0]}-{topos[-1]} (n = {len(topos)}), lambda = 5, "
   f"seeds {sorted({s for _, s in rows})}, teacher {TEACHER}, unit = topology")
-P("\nThroughput in % of exact oracle / retention kappa in % of LP teacher / fidelity F, mean [95% bootstrap CI]")
-for p in [TEACHER, "co_tdma"] + students + sorted({p for d in rows.values() for p in d if p.startswith("rl:")}):
+P(f"\nThroughput in % of {REFNAME} / retention kappa in % of LP teacher / fidelity F, mean [95% bootstrap CI]")
+for p in [TEACHER, "co_tdma"] + (["exact_oracle"] if USE_U else []) + students + sorted({p for d in rows.values() for p in d if p.startswith("rl:")}):
     m, lo, hi = boot(per_topo(p))
-    line = f"  {p:34s} T/T_exact {m:6.1f} [{lo:5.1f},{hi:5.1f}]"
+    line = f"  {p:34s} T/ref {m:6.1f} [{lo:5.1f},{hi:5.1f}]"
     if "/" in p:
         k = boot(per_topo(p, "kappa"))
         f = boot(per_topo(p, "fid"))
@@ -108,16 +113,20 @@ def family(name, pairs, alt="two-sided", shift=0.0):
 rl = [(s, "rl:" + s) for s in students if any("rl:" + s in d for d in rows.values())]
 family("H1 distilled vs RL-only (same information), two-sided Wilcoxon", rl)
 family("H2 distilled vs Co-TDMA, two-sided Wilcoxon", [(s, "co_tdma") for s in students])
-family(f"H3 non-inferiority to LP teacher: H0 T_LP - T_S >= delta (= {DELTA} pp of exact oracle, stand-in for delta*U); "
+family(f"H3 non-inferiority to LP teacher: H0 T_LP - T_S >= delta (= {DELTA} pp of {REFNAME}); "
        "one-sided Wilcoxon on (T_S - T_LP + delta) > 0", [(s, TEACHER) for s in students], alt="greater", shift=DELTA)
 family("Message bits (H4, descriptive): distilled 2-bit student vs distilled MAPPO (b = 0), two-sided Wilcoxon",
        [("mappo_msg+genie/argmax", "mappo+genie/argmax"), ("mappo_msg+genie/sampled", "mappo+genie/sampled")])
 family("Delta_obs sign: decentralized student vs centralized student (positive = decentralized delivers more)",
        [(s, "central+genie/" + s.split("/")[1]) for s in students if not s.startswith("central")])
-P(f"\nLP teacher vs exact oracle")
+P(f"\nLP teacher vs exact oracle (pp of {REFNAME})")
 d = per_topo(TEACHER) - per_topo(REF)
 m, lo, hi = boot(d)
 P(f"  {TEACHER} - {REF}: {m:+.1f} pp [{lo:+.1f},{hi:+.1f}], {(d > 0).sum()}/{len(d)} ahead, p = {wilcoxon(d).pvalue:.3g}")
+if USE_U:
+    m, lo, hi = boot(per_topo(TEACHER))
+    P(f"\nE0: rho_LP = T_LP/U {m:.1f}% [{lo:.1f},{hi:.1f}], Delta_model = {100 - m:.1f} pp of U; "
+      f"topologies with rho_LP > 100%: {int((per_topo(TEACHER) > 100).sum())}/20")
 text = "\n".join(out)
 print(text)
 if len(sys.argv) > 1:
