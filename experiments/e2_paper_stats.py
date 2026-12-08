@@ -17,12 +17,16 @@ from collections import defaultdict
 import numpy as np
 from scipy.stats import rankdata, wilcoxon
 
-DIRS = {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"}
+# E2SET=e3: scenario S3 (Rayleigh), U from e0_upper_bound_rayleigh.json; "nocsi:" marks the control without
+# the local-CSI observation (4 topologies, seed 0).
+E3 = os.environ.get("E2SET") == "e3"
+DIRS = ({"e3_rayleigh_csi": "", "e3_rayleigh_nocsi": "nocsi:", "e3_rayleigh_rl_csi": "rl:"} if E3 else
+        {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"})
 TEACHER, REF, DELTA, B = "lp_clock20", "exact_oracle", 5.0, 10000
 # E2REF=U: express throughputs as rho = T / U_ep with U from experiments/e0_upper_bound.json (E0), so that
 # differences are pp of U and the H3 margin is delta * U as defined in the manuscript.
-USE_U = os.environ.get("E2REF") == "U"
-U = json.load(open("experiments/e0_upper_bound.json")) if USE_U else None
+USE_U = os.environ.get("E2REF") == "U" or E3
+U = json.load(open("experiments/e0_upper_bound_rayleigh.json" if E3 else "experiments/e0_upper_bound.json")) if USE_U else None
 REFNAME = "U" if USE_U else "exact oracle"
 rows = defaultdict(dict)
 for d, prefix in DIRS.items():
@@ -80,11 +84,14 @@ def holm(ps):
 
 out = []
 P = out.append
-students = sorted({p for d in rows.values() for p in d if "/" in p and not p.startswith("rl:")})
-P(f"E2 stage 2: random topologies {topos[0]}-{topos[-1]} (n = {len(topos)}), lambda = 5, "
+students = sorted({p for d in rows.values() for p in d
+                   if "/" in p and not p.startswith(("rl:", "nocsi:")) and "+ft" not in p})
+P(f"{'E3 (S3 Rayleigh)' if E3 else 'E2 stage 2'}: random topologies {topos[0]}-{topos[-1]} (n = {len(topos)}), lambda = 5, "
   f"seeds {sorted({s for _, s in rows})}, teacher {TEACHER}, unit = topology")
 P(f"\nThroughput in % of {REFNAME} / retention kappa in % of LP teacher / fidelity F, mean [95% bootstrap CI]")
 for p in [TEACHER, "co_tdma"] + (["exact_oracle"] if USE_U else []) + students + sorted({p for d in rows.values() for p in d if p.startswith("rl:")}):
+    if np.isnan(per_topo(p)).all():
+        continue
     m, lo, hi = boot(per_topo(p))
     line = f"  {p:34s} T/ref {m:6.1f} [{lo:5.1f},{hi:5.1f}]"
     if "/" in p:
@@ -115,18 +122,39 @@ family("H1 distilled vs RL-only (same information), two-sided Wilcoxon", rl)
 family("H2 distilled vs Co-TDMA, two-sided Wilcoxon", [(s, "co_tdma") for s in students])
 family(f"H3 non-inferiority to LP teacher: H0 T_LP - T_S >= delta (= {DELTA} pp of {REFNAME}); "
        "one-sided Wilcoxon on (T_S - T_LP + delta) > 0", [(s, TEACHER) for s in students], alt="greater", shift=DELTA)
-family("Message bits (H4, descriptive): distilled 2-bit student vs distilled MAPPO (b = 0), two-sided Wilcoxon",
-       [("mappo_msg+genie/argmax", "mappo+genie/argmax"), ("mappo_msg+genie/sampled", "mappo+genie/sampled")])
-family("Delta_obs sign: decentralized student vs centralized student (positive = decentralized delivers more)",
-       [(s, "central+genie/" + s.split("/")[1]) for s in students if not s.startswith("central")])
+if not E3:
+    family("Message bits (H4, descriptive): distilled 2-bit student vs distilled MAPPO (b = 0), two-sided Wilcoxon",
+           [("mappo_msg+genie/argmax", "mappo+genie/argmax"), ("mappo_msg+genie/sampled", "mappo+genie/sampled")])
+    family("Delta_obs sign: decentralized student vs centralized student (positive = decentralized delivers more)",
+           [(s, "central+genie/" + s.split("/")[1]) for s in students if not s.startswith("central")])
+else:
+    def seed_pairs(a, b, keep=lambda t, sd: True):
+        """descriptive per (topology, seed) pairs, both policies present"""
+        out = []
+        for (t, sd), d in sorted(rows.items()):
+            if a in d and b in d and keep(t, sd):
+                out.append(100 * (d[a][0] - d[b][0]) / U[t]["U_ep"])
+        return np.array(out)
+    for mode in ("argmax", "sampled"):
+        d = seed_pairs(f"mappo+genie+ft/{mode}", f"mappo+genie/{mode}")
+        if len(d):
+            P(f"\nRL fine-tuning pilot (1000 episodes, L00-L03, 2 seeds), {mode}: {d.mean():+.1f} pp of U per pair "
+              f"[{d.min():+.1f}, {d.max():+.1f}], {(d > 0).sum()}/{len(d)} pairs improved")
+        d = seed_pairs(f"mappo+genie/{mode}", f"nocsi:mappo+genie/{mode}")
+        if len(d):
+            P(f"Local CSI vs no local CSI (distilled MAPPO, seed 0), {mode}: {d.mean():+.1f} pp of U "
+              f"[{d.min():+.1f}, {d.max():+.1f}], {(d > 0).sum()}/{len(d)} topologies ahead")
+    d = per_topo(TEACHER) - per_topo("co_tdma")
+    m, lo, hi = boot(d)
+    P(f"LP teacher - Co-TDMA: {m:+.1f} pp of U [{lo:+.1f},{hi:+.1f}], {(d > 0).sum()}/{len(d)} ahead, p = {wilcoxon(d).pvalue:.3g}")
 P(f"\nLP teacher vs exact oracle (pp of {REFNAME})")
 d = per_topo(TEACHER) - per_topo(REF)
 m, lo, hi = boot(d)
 P(f"  {TEACHER} - {REF}: {m:+.1f} pp [{lo:+.1f},{hi:+.1f}], {(d > 0).sum()}/{len(d)} ahead, p = {wilcoxon(d).pvalue:.3g}")
 if USE_U:
     m, lo, hi = boot(per_topo(TEACHER))
-    P(f"\nE0: rho_LP = T_LP/U {m:.1f}% [{lo:.1f},{hi:.1f}], Delta_model = {100 - m:.1f} pp of U; "
-      f"topologies with rho_LP > 100%: {int((per_topo(TEACHER) > 100).sum())}/20")
+    P(f"\nE0 ({'S3 Rayleigh' if E3 else 'S1'}): rho_LP = T_LP/U {m:.1f}% [{lo:.1f},{hi:.1f}], Delta_model = {100 - m:.1f} pp of U; "
+      f"topologies with rho_LP > 100%: {int((per_topo(TEACHER) > 100).sum())}/{len(topos)}")
 text = "\n".join(out)
 print(text)
 if len(sys.argv) > 1:
