@@ -67,8 +67,8 @@ def label(policy: str) -> str:
     if "/" not in policy:
         return policy
     learner, mode = policy.split("/")
-    key, mcs = learner.split("+")
-    return f"{LEARNERS[key][0]}{MCS_LABELS[mcs]}, {mode}"
+    key, mcs, *tag = learner.split("+")
+    return f"{LEARNERS[key][0]}{MCS_LABELS[mcs]}{' + RL fine-tuning' if tag else ''}, {mode}"
 
 
 def make_oracle_env(args, topo, load: float):
@@ -80,15 +80,44 @@ def make_oracle_env(args, topo, load: float):
     return make_env(env_cfg, topology=topo, topology_file=experiment.topology_file)
 
 
+class LocalCSIObs:
+    """Env wrapper that appends, for every AP, the instantaneous power gain of its own links (AP i -> its STAs)
+    in the slot about to be played, as 10 log10(g) / 10 (0 = mean channel). An AP measures these links by
+    sounding its own STAs; it sees no gain of another AP's links. Zero without fading."""
+
+    def __init__(self, env):
+        self.env = env
+
+    def __getattr__(self, name):
+        return getattr(self.env, name)
+
+    def _augment(self, obs: np.ndarray) -> np.ndarray:
+        gain = self.env.interference.fading_gain
+        own = np.zeros((obs.shape[0], self.env.k_stas), dtype=np.float32)
+        if gain is not None:
+            for i in range(obs.shape[0]):
+                n = len(self.env.topo.sta_positions[i])
+                own[i, :n] = np.log10(np.maximum(gain[i, i, :n], 1e-6))
+        return np.concatenate([obs, own], axis=1)
+
+    def reset(self, **kwargs):
+        obs, info = self.env.reset(**kwargs)
+        return self._augment(obs), info
+
+    def step(self, action):
+        obs, reward, done, truncated, info = self.env.step(action)
+        return self._augment(obs), reward, done, truncated, info
+
+
 class LPTeacher:
     """LP time-sharing teacher (lp_mw, src/training/lp_scheduler.py) as a callable teacher(env).
 
     It plans with the mean link tables and the given arrival rate, and its deficit counter advances along
     whatever trajectory it labels (the student's own states during training). reset() starts a new episode."""
 
-    def __init__(self, lam: float, name: str = "lp_mw", period: int = 20):
+    def __init__(self, lam: float, name: str = "lp_mw", period: int = 20, mcs_mode: str = "plan"):
         self.lam = lam
-        self.sched = LPScheduler(name, lam, period=period)
+        self.sched = LPScheduler(name, lam, period=period, mcs_mode=mcs_mode)
 
     def reset(self) -> None:
         self.sched.reset()
@@ -124,7 +153,8 @@ def run_episode(env, act, observe, seed: int, teacher=None) -> tuple[float, floa
 
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
-              "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef", "mask_empty")
+              "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef", "mask_empty",
+              "fading", "lp_mcs_mode", "local_csi", "finetune_episodes")
 
 
 def job_name(job: tuple) -> str:
@@ -157,21 +187,25 @@ def run_job(args, job: tuple) -> list[dict]:
         rows.append(row)
 
     if kind == "baselines":
+        # With fading and genie MCS, every baseline transmits at the MCS that the instantaneous SINR supports,
+        # as the learners do, so that the comparison isolates the choice of transmitters.
+        benv = MCS_CONTROL["genie"](env) if (args.fading != "none" and "genie" in args.mcs) else env
         for name in BASELINES + (["causal_oracle"] if args.causal_oracle else []):
             policy = BaselinePolicy(name, seed=eval_seed)
-            record(name, *run_episode(env, lambda o, p=policy: p.act(env), policy.observe, eval_seed))
+            record(name, *run_episode(benv, lambda o, p=policy: p.act(benv), policy.observe, eval_seed))
         if args.teacher in ("lp", "lp_clock"):
             for name in ("lp_mw", "lp_clock"):
-                lp = LPTeacher(load, name, args.lp_period)
+                lp = LPTeacher(load, name, args.lp_period, args.lp_mcs_mode)
                 record(name if name == "lp_mw" else f"lp_clock{args.lp_period}",
-                       *run_episode(env, lambda o, t=lp: t(env), None, eval_seed))
+                       *run_episode(benv, lambda o, t=lp: t(benv), None, eval_seed))
     else:
         key, mcs = job[4:]
         _, cls = LEARNERS[key]
         mcs_wrap = MCS_CONTROL[mcs] or (lambda e: e)
         period = env.n_aps if args.clock_period < 0 else args.clock_period
-        wrap = (lambda e: ClockObs(mcs_wrap(e), period)) if period > 0 else mcs_wrap
-        obs_dim = env.obs_dim + period if period > 0 else env.obs_dim
+        base_wrap = (lambda e: LocalCSIObs(mcs_wrap(e))) if args.local_csi else mcs_wrap
+        wrap = (lambda e: ClockObs(base_wrap(e), period)) if period > 0 else base_wrap
+        obs_dim = env.obs_dim + max(period, 0) + (env.k_stas if args.local_csi else 0)
         # With link adaptation the learner only picks STA / mute: a single dummy MCS output.
         n_mcs = env.mcs_table.n_mcs if mcs == "learned" else 1
         learner = cls(obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
@@ -183,7 +217,7 @@ def run_job(args, job: tuple) -> list[dict]:
         train_env = wrap(make_oracle_env(args, topo, load))
         reward_scale = 1.0 / (10.0 * env.n_aps)
         if args.teacher in ("lp", "lp_clock"):
-            teacher = LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period)
+            teacher = LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period, args.lp_mcs_mode)
         else:
             teacher = lambda e: exact_oracle_actions(e, causal=(args.teacher == "causal"))
         start = time.time()
@@ -197,12 +231,34 @@ def run_job(args, job: tuple) -> list[dict]:
         extra.update({"train_seconds": time.time() - start, "curve": curve,
                       "train_config": {k: getattr(args, k) for k in TRAIN_KEYS}})
         eval_env = wrap(env)
-        for mode in ("argmax", "sampled"):
-            torch.manual_seed(eval_seed)
-            act = lambda o, d=(mode == "argmax"): learner.act(o, deterministic=d)[0]
-            judge = (LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period)
-                     if args.teacher in ("lp", "lp_clock") else None)
-            record(f"{key}+{mcs}/{mode}", *run_episode(eval_env, act, None, eval_seed, teacher=judge))
+
+        def evaluate(tag):
+            for mode in ("argmax", "sampled"):
+                torch.manual_seed(eval_seed)
+                act = lambda o, d=(mode == "argmax"): learner.act(o, deterministic=d)[0]
+                judge = (LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period,
+                                   args.lp_mcs_mode) if args.teacher in ("lp", "lp_clock") else None)
+                record(f"{key}+{mcs}{tag}/{mode}", *run_episode(eval_env, act, None, eval_seed, teacher=judge))
+
+        evaluate("")
+        if args.finetune_episodes > 0:
+            # RL fine-tuning: continue PPO from the trained weights with the imitation term off. The learning
+            # rate anneals again from its start value over the fine-tuning episodes; the entropy bonus is held at
+            # 10% of its start value so that the distilled policy is not flattened.
+            set_progress = learner.set_progress
+
+            def finetune_progress(frac, f=set_progress):
+                f(frac)
+                learner.teacher_coef = 0.0
+                learner.entropy_coef = 0.1 * learner.entropy_coef_start
+
+            learner.set_progress = finetune_progress
+            start = time.time()
+            extra["finetune_curve"] = train_mappo(train_env, learner, args.finetune_episodes,
+                                                  reward_scale=reward_scale, seed=seed + 50_000,
+                                                  episodes_per_update=args.episodes_per_update, teacher=None)
+            extra["finetune_seconds"] = time.time() - start
+            evaluate("+ft")
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w") as handle:
@@ -261,6 +317,14 @@ def main() -> None:
     parser.add_argument("--clock-period", type=int, default=0,
                         help="append a one-hot slot phase (step mod period) to every AP's observation "
                              "(ClockObs, a shared TSF timer: 0 bits of messages); 0 = off, -1 = number of APs")
+    parser.add_argument("--lp-mcs-mode", default="plan", choices=["plan", "ergodic"],
+                        help="rates the LP teacher plans with: plan (mean channel) or ergodic (expected delivery "
+                             "under i.i.d. Rayleigh fading at the genie MCS, scenario S3)")
+    parser.add_argument("--local-csi", action="store_true",
+                        help="append the instantaneous power gain of every AP's own links to its observation")
+    parser.add_argument("--finetune-episodes", type=int, default=0,
+                        help="after training and evaluation, RL fine-tuning episodes without the imitation term; "
+                             "the fine-tuned policy is recorded as <learner>+<mcs>+ft/<mode>")
     parser.add_argument("--teacher-decay", type=float, default=0.5,
                         help="fraction of training over which the imitation weight decays to 0")
     args = parser.parse_args()

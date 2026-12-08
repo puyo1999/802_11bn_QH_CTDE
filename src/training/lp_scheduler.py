@@ -34,6 +34,9 @@ Model mismatch (robustness study, experiments/lp_robust.py)
                           use the instantaneous channel `csi_delay` slots old (0 = current, a genie);
                 'arf'     MCS is left to an ARF wrapper around the environment (src/envs/mcs_control.py),
                           the LP plans with 'plan' rates.
+                'ergodic' plans with the expected delivery under i.i.d. Rayleigh fading of every link at the
+                          MCS that the instantaneous SINR supports (Monte Carlo, `n_mc` draws); the MCS of each
+                          transmission is left to the genie MCS wrapper of the evaluation (scenario S3).
                 'olla'    closed loop: starts from 'plan', and every (joint choice, AP) keeps an MCS offset
                           that drops by one after a failed transmission and rises by one after OLLA_UP
                           successes (back to the plan at most). The corrected rates enter the queue-aware
@@ -52,7 +55,7 @@ from scipy.optimize import linprog
 from src.training.oracle_policy import _flat, link_tables, prospective_harsh
 
 SUPPORT_EPS = 1e-6
-MCS_MODES = ("plan", "outage", "csi", "arf", "olla")
+MCS_MODES = ("plan", "outage", "csi", "arf", "olla", "ergodic")
 OLLA_UP = 10
 
 
@@ -124,6 +127,18 @@ def outage_rates(env, combos, signal, interference, blocks, n_mc: int, rng: np.r
         mcs[:, i] = np.where(ok, best, 0)
         rates[:, i] = np.where(ok, goodput[np.arange(len(combos)), best], 0.0)
     return rates, mcs
+
+
+def ergodic_rates(env, combos, signal, interference, blocks, n_mc: int, rng: np.random.Generator):
+    """Expected per-AP delivery (C, N) under i.i.d. Rayleigh power gains Exp(1) on every link, each draw at the
+    highest MCS that its instantaneous SINR supports (genie MCS). The returned MCS is that of the mean channel."""
+    shape = (env.n_aps, env.n_aps, signal.shape[1])
+    total = np.zeros(combos.shape)
+    for _ in range(n_mc):
+        r, _ = combo_rates(env, combos, signal, interference, blocks, fading=rng.exponential(1.0, size=shape))
+        total += r
+    _, mcs = combo_rates(env, combos, signal, interference, blocks)
+    return total / n_mc, mcs
 
 
 def solve_time_sharing(combos: np.ndarray, rates: np.ndarray, lam: np.ndarray, n_real: list[int]) -> np.ndarray:
@@ -202,6 +217,9 @@ class LPScheduler:
             if self.mcs_mode in ("outage", "csi"):
                 rng = np.random.default_rng((self.meas_seed, int(harsh), 13))
                 rates, mcs = outage_rates(env, combos, signal, interference, blocks, self.n_mc, rng)
+            elif self.mcs_mode == "ergodic":
+                rng = np.random.default_rng((self.meas_seed, int(harsh), 17))
+                rates, mcs = ergodic_rates(env, combos, signal, interference, blocks, self.n_mc, rng)
             else:
                 rates, mcs = combo_rates(env, combos, signal, interference, blocks, self.margin_db)
             self.tables[harsh] = (combos, rates, mcs, signal, interference, blocks)
