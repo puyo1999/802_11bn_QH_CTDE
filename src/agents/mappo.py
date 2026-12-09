@@ -59,8 +59,10 @@ class _PPOBase:
                  gamma: float = 0.99, gae_lambda: float = 0.95, clip: float = 0.2, epochs: int = 4,
                  minibatches: int = 4, entropy_coef: float = 0.01, seed: int = 0, device: str = "cpu",
                  entropy_floor: float = 0.0, teacher_coef: float = 0.0, teacher_decay: float = 0.5,
-                 mask_empty: bool = False):
+                 mask_empty: bool = False, ppo_coef: float = 1.0):
         torch.manual_seed(seed)
+        # ppo_coef: weight of the PPO actor loss and entropy bonus (0 = imitation only, the critic still trains).
+        self.ppo_coef = ppo_coef
         self.n_aps, self.k_stas, self.n_mcs = n_aps, k_stas, n_mcs
         self.allow_mute = allow_mute
         self.gamma, self.gae_lambda, self.clip = gamma, gae_lambda, clip
@@ -187,7 +189,7 @@ class _PPOBase:
                 clipped = torch.clamp(ratio, 1 - self.clip, 1 + self.clip)
                 actor_loss = -torch.min(ratio * adv_t[idx], clipped * adv_t[idx]).mean()
                 critic_loss = (self.critic(obs[idx].reshape(len(idx), -1)).squeeze(-1) - returns_t[idx]).pow(2).mean()
-                loss = actor_loss + 0.5 * critic_loss - self.entropy_coef * entropy.mean()
+                loss = self.ppo_coef * (actor_loss - self.entropy_coef * entropy.mean()) + 0.5 * critic_loss
                 if teacher_t is not None:
                     imitation = self.imitation_loss(obs[idx], teacher_t[idx])
                     loss = loss + self.teacher_coef * imitation

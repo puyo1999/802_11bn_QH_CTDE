@@ -154,7 +154,7 @@ def run_episode(env, act, observe, seed: int, teacher=None) -> tuple[float, floa
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
               "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef", "mask_empty",
-              "fading", "lp_mcs_mode", "local_csi", "finetune_episodes", "shift")
+              "fading", "lp_mcs_mode", "local_csi", "finetune_episodes", "shift", "ppo_coef")
 
 
 def job_name(job: tuple) -> str:
@@ -229,7 +229,7 @@ def run_job(args, job: tuple) -> list[dict]:
         learner = cls(obs_dim, env.n_aps, env.k_stas, env.valid_sta_counts, n_mcs=n_mcs, seed=seed,
                       gamma=args.gamma, entropy_floor=args.entropy_floor,
                       teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay,
-                      mask_empty=args.mask_empty,
+                      mask_empty=args.mask_empty, ppo_coef=args.ppo_coef,
                       **({"msg_bits": args.msg_bits, "msg_teacher_coef": args.msg_teacher_coef}
                          if key == "mappo_msg" else {}))
         train_env = wrap(make_oracle_env(args, topo, load))   # S4: the topology before the STAs moved
@@ -325,6 +325,9 @@ def main() -> None:
     parser.add_argument("--bc-epochs", type=int, default=20)
     parser.add_argument("--teacher-coef", type=float, default=0.0,
                         help="weight of the imitation term during PPO (0 = none)")
+    parser.add_argument("--ppo-coef", type=float, default=1.0,
+                        help="weight of the PPO actor loss and entropy bonus; 0 with a constant teacher "
+                             "(--teacher-decay 1e9) gives imitation only (behavior cloning with DAgger labels)")
     parser.add_argument("--msg-bits", type=int, default=1,
                         help="bits per AP per slot for the mappo_msg learner (one broadcast round)")
     parser.add_argument("--msg-teacher-coef", type=float, default=0.0,

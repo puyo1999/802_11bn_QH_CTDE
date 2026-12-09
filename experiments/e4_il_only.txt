@@ -1,0 +1,10 @@
+Paper 4 E4 reduced ablation: imitation only (BC 20 episodes + DAgger relabelling, PPO actor loss and entropy off,
+imitation weight 1 for all 1000 episodes) vs the E2 distillation (imitation weight 1 decaying to 0 at 50% of
+training, PPO throughout) vs RL only. S1, load 5, genie MCS, teacher lp_clock P=20, ClockObs, seed 0.
+kappa = T / T_lp_clock20 (%), F = per-AP agreement with the teacher on the student's own trajectory (%).
+topo  lp_clock20 | IL-only argmax/sampled (F) | IL+PPO (E2) argmax/sampled (F) | RL only argmax/sampled (F)
+L01   6661       | 99.4 (99) / 99.7 (99)      | 92.9 (88) / 91.8 (87)          | 59.2 (36) / 80.6 (37)
+L03   7611       | 99.8 (100) / 100.0 (99)    | 95.8 (92) / 94.2 (88)          | 73.3 (32) / 74.3 (32)
+L08   8721       | 100.0 (100) / 100.2 (99)   | 95.1 (93) / 93.0 (88)          | 78.2 (25) / 77.1 (33)
+L17   9762       | 100.0 (99) / 99.9 (98)     | 96.1 (93) / 93.0 (87)          | 61.6 (17) / 75.7 (26)
+mean argmax: IL-only 99.8, IL+PPO 95.0 (paired diff +4.8 pp, 4/4), RL only 68.1. Training time 7-8 min per job.
