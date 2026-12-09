@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "experiments")
-DIRS = {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"}
+DIRS = {"e4_il_only": "", "e2c_random_lp": "ilppo:", "e2c_random_rl_mappo": "rl:"}
 TEACHER = "lp_clock20"
 rows = defaultdict(dict)
 for d, prefix in DIRS.items():
@@ -39,8 +39,8 @@ def per_topo(pol, idx):
 
 # (policy key, legend label, color, marker, filled)
 SERIES = [
-    ("mappo+genie/argmax", "MARL (CTDE), distilled", "#1f5fbf", "o", True),
-    ("central+genie/argmax", "Central agent, distilled", "#c0392b", "^", True),
+    ("mappo+genie/argmax", "MARL (CTDE), distilled (imitation)", "#1f5fbf", "o", True),
+    ("ilppo:mappo+genie/argmax", "MARL (CTDE), imitation + RL", "#c0392b", "^", True),
     ("rl:mappo+genie/argmax", "MARL (CTDE), RL only", "#6b6b6b", "s", False),
 ]
 order = np.argsort(per_topo(SERIES[0][0], 0))
@@ -73,8 +73,9 @@ for ext in ("pdf", "png"):
     fig.savefig(OUT / f"e2_kappa_fidelity.{ext}", dpi=300)
 caption = ("Retention kappa = T/T_LP (top) and imitation fidelity F (bottom) of the students on the 20 random "
            "topologies (lambda = 5, scenario S1, deterministic execution, mean over two training seeds). The dashed "
-           "line marks the periodic LP teacher (P = 20). Filled circles, MARL (CTDE), distilled: MARL student with one actor per AP and a centralized "
-           "critic used only in training, distilled from the LP teacher; filled triangles, central agent, distilled: "
-           "centralized single-agent student that observes every AP, distilled from the LP teacher; open squares, MARL (CTDE), RL only: the same MARL learner trained by RL alone with the same observation, including the slot phase.")
+           "line marks the periodic LP teacher (P = 20). Filled circles, MARL (CTDE), distilled (imitation): MARL student with one actor per AP, "
+           "trained by imitation of the LP teacher on the states it visits; filled triangles, MARL (CTDE), imitation + RL: "
+           "the same student trained with the imitation term and the PPO term, the imitation weight decaying to zero at "
+           "half of training (ablation of the RL term); open squares, MARL (CTDE), RL only: the same MARL learner trained by RL alone with the same observation, including the slot phase.")
 (OUT / "e2_kappa_fidelity_caption.txt").write_text(caption + "\n")
 print("saved", OUT / "e2_kappa_fidelity.pdf")
