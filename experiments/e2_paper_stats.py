@@ -19,8 +19,12 @@ from scipy.stats import rankdata, wilcoxon
 
 # E2SET=e3: scenario S3 (Rayleigh), U from e0_upper_bound_rayleigh.json; "nocsi:" marks the control without
 # the local-CSI observation (4 topologies, seed 0).
+# E2SET=il: imitation-only students (E4, --ppo-coef 0) as the main result; "ilppo:" marks the E2 distillation
+# with the PPO term (imitation weight decaying to 0 at 50% of training).
 E3 = os.environ.get("E2SET") == "e3"
+IL = os.environ.get("E2SET") == "il"
 DIRS = ({"e3_rayleigh_csi": "", "e3_rayleigh_nocsi": "nocsi:", "e3_rayleigh_rl_csi": "rl:"} if E3 else
+        {"e4_il_only": "", "e2c_random_lp": "ilppo:", "e2c_random_rl_mappo": "rl:"} if IL else
         {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"})
 TEACHER, REF, DELTA, B = "lp_clock20", "exact_oracle", 5.0, 10000
 # E2REF=U: express throughputs as rho = T / U_ep with U from experiments/e0_upper_bound.json (E0), so that
@@ -85,11 +89,11 @@ def holm(ps):
 out = []
 P = out.append
 students = sorted({p for d in rows.values() for p in d
-                   if "/" in p and not p.startswith(("rl:", "nocsi:")) and "+ft" not in p})
+                   if "/" in p and not p.startswith(("rl:", "nocsi:", "ilppo:")) and "+ft" not in p})
 P(f"{'E3 (S3 Rayleigh)' if E3 else 'E2 stage 2'}: random topologies {topos[0]}-{topos[-1]} (n = {len(topos)}), lambda = 5, "
   f"seeds {sorted({s for _, s in rows})}, teacher {TEACHER}, unit = topology")
 P(f"\nThroughput in % of {REFNAME} / retention kappa in % of LP teacher / fidelity F, mean [95% bootstrap CI]")
-for p in [TEACHER, "co_tdma"] + (["exact_oracle"] if USE_U else []) + students + sorted({p for d in rows.values() for p in d if p.startswith("rl:")}):
+for p in [TEACHER, "co_tdma"] + (["exact_oracle"] if USE_U else []) + students + sorted({p for d in rows.values() for p in d if p.startswith(("rl:", "ilppo:"))}):
     if np.isnan(per_topo(p)).all():
         continue
     m, lo, hi = boot(per_topo(p))
@@ -122,7 +126,10 @@ family("H1 distilled vs RL-only (same information), two-sided Wilcoxon", rl)
 family("H2 distilled vs Co-TDMA, two-sided Wilcoxon", [(s, "co_tdma") for s in students])
 family(f"H3 non-inferiority to LP teacher: H0 T_LP - T_S >= delta (= {DELTA} pp of {REFNAME}); "
        "one-sided Wilcoxon on (T_S - T_LP + delta) > 0", [(s, TEACHER) for s in students], alt="greater", shift=DELTA)
-if not E3:
+if IL:
+    family("Imitation only vs imitation + PPO (E2 distillation), two-sided Wilcoxon",
+           [(s, "ilppo:" + s) for s in students])
+elif not E3:
     family("Message bits (H4, descriptive): distilled 2-bit student vs distilled MAPPO (b = 0), two-sided Wilcoxon",
            [("mappo_msg+genie/argmax", "mappo+genie/argmax"), ("mappo_msg+genie/sampled", "mappo+genie/sampled")])
     family("Delta_obs sign: decentralized student vs centralized student (positive = decentralized delivers more)",
