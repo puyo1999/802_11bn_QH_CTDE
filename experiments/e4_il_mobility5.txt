@@ -1,0 +1,8 @@
+S4 (STAs move 5 m after training; L01 L03 L08 L17, seed 0), % of U of the moved topology.
+policy                          L01    L03    L08    L17   mean
+stale LP teacher (lp_clock20)   84.8   89.1   88.6   86.0  87.1
+re-planned LP teacher           97.2   97.5   98.2   96.3  97.3
+imitation only, argmax rho      84.6   84.0   86.0   84.5  84.8   kappa 99.8 94.3 97.0 98.3 (97.3), F 99.2 92.9 93.7 96.1 (95.5)
+imitation only, sampled kappa   100.0  94.7   96.7   98.2  97.4
+imitation + PPO, argmax rho     81.8   81.1   79.3   77.2  79.9   kappa 96.4 91.0 89.5 89.8 (91.7), F 90.6 89.3 86.4 84.9 (87.8)
+imitation only - imitation + PPO: +4.9 pp of U (argmax), 4/4 ahead. Students below the stale teacher on 4/4.
