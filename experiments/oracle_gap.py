@@ -115,9 +115,9 @@ class LPTeacher:
     It plans with the mean link tables and the given arrival rate, and its deficit counter advances along
     whatever trajectory it labels (the student's own states during training). reset() starts a new episode."""
 
-    def __init__(self, lam: float, name: str = "lp_mw", period: int = 20, mcs_mode: str = "plan"):
+    def __init__(self, lam: float, name: str = "lp_mw", period: int = 20, mcs_mode: str = "plan", plan_env=None):
         self.lam = lam
-        self.sched = LPScheduler(name, lam, period=period, mcs_mode=mcs_mode)
+        self.sched = LPScheduler(name, lam, period=period, mcs_mode=mcs_mode, plan_env=plan_env)
 
     def reset(self) -> None:
         self.sched.reset()
@@ -154,7 +154,7 @@ def run_episode(env, act, observe, seed: int, teacher=None) -> tuple[float, floa
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
               "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef", "mask_empty",
-              "fading", "lp_mcs_mode", "local_csi", "finetune_episodes")
+              "fading", "lp_mcs_mode", "local_csi", "finetune_episodes", "shift")
 
 
 def job_name(job: tuple) -> str:
@@ -175,7 +175,16 @@ def run_job(args, job: tuple) -> list[dict]:
     kind, load, topo_id, seed = job[:4]
     torch.set_num_threads(1)
     topo = get_registry(args.topology_file).get(topo_id)
-    env = make_oracle_env(args, topo, load)
+    # Scenario S4 (--shift > 0): training and the teacher's plan use `topo`; every evaluation runs after every
+    # STA has moved by `shift` m in a random direction (association unchanged), without retraining or re-planning.
+    plan_env = None
+    if args.shift > 0:
+        from staleness_eval import displace
+        plan_env = make_oracle_env(args, topo, load)
+        plan_env.reset(seed=0)
+        env = make_oracle_env(args, displace(topo, args.shift, np.random.default_rng((seed, 0, int(round(100 * args.shift))))), load)
+    else:
+        env = make_oracle_env(args, topo, load)
     eval_seed = 10_000 + seed
     rows, extra = [], {}
 
@@ -189,13 +198,22 @@ def run_job(args, job: tuple) -> list[dict]:
     if kind == "baselines":
         # With fading and genie MCS, every baseline transmits at the MCS that the instantaneous SINR supports,
         # as the learners do, so that the comparison isolates the choice of transmitters.
-        benv = MCS_CONTROL["genie"](env) if (args.fading != "none" and "genie" in args.mcs) else env
+        benv = MCS_CONTROL["genie"](env) if ((args.fading != "none" or args.shift > 0) and "genie" in args.mcs) else env
+        if args.shift > 0:
+            from e0_upper_bound import u_rate
+            env.reset(seed=eval_seed)
+            n_h = max(0, args.episode_len - env.harsh_start_step) if env.harsh_mode_enabled else 0
+            u0 = u_rate(env, False, load)
+            u_ep = (args.episode_len - n_h) * u0 + n_h * (u_rate(env, True, load) if n_h else u0)
+            record("U", u_ep, 0.0)
+            fresh = LPTeacher(load, "lp_clock", args.lp_period, args.lp_mcs_mode)
+            record(f"lp_clock{args.lp_period}_fresh", *run_episode(benv, lambda o, t=fresh: t(benv), None, eval_seed))
         for name in BASELINES + (["causal_oracle"] if args.causal_oracle else []):
             policy = BaselinePolicy(name, seed=eval_seed)
             record(name, *run_episode(benv, lambda o, p=policy: p.act(benv), policy.observe, eval_seed))
         if args.teacher in ("lp", "lp_clock"):
             for name in ("lp_mw", "lp_clock"):
-                lp = LPTeacher(load, name, args.lp_period, args.lp_mcs_mode)
+                lp = LPTeacher(load, name, args.lp_period, args.lp_mcs_mode, plan_env)
                 record(name if name == "lp_mw" else f"lp_clock{args.lp_period}",
                        *run_episode(benv, lambda o, t=lp: t(benv), None, eval_seed))
     else:
@@ -214,7 +232,7 @@ def run_job(args, job: tuple) -> list[dict]:
                       mask_empty=args.mask_empty,
                       **({"msg_bits": args.msg_bits, "msg_teacher_coef": args.msg_teacher_coef}
                          if key == "mappo_msg" else {}))
-        train_env = wrap(make_oracle_env(args, topo, load))
+        train_env = wrap(make_oracle_env(args, topo, load))   # S4: the topology before the STAs moved
         reward_scale = 1.0 / (10.0 * env.n_aps)
         if args.teacher in ("lp", "lp_clock"):
             teacher = LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period, args.lp_mcs_mode)
@@ -237,7 +255,7 @@ def run_job(args, job: tuple) -> list[dict]:
                 torch.manual_seed(eval_seed)
                 act = lambda o, d=(mode == "argmax"): learner.act(o, deterministic=d)[0]
                 judge = (LPTeacher(load, "lp_mw" if args.teacher == "lp" else "lp_clock", args.lp_period,
-                                   args.lp_mcs_mode) if args.teacher in ("lp", "lp_clock") else None)
+                                   args.lp_mcs_mode, plan_env) if args.teacher in ("lp", "lp_clock") else None)
                 record(f"{key}+{mcs}{tag}/{mode}", *run_episode(eval_env, act, None, eval_seed, teacher=judge))
 
         evaluate("")
@@ -320,6 +338,9 @@ def main() -> None:
     parser.add_argument("--lp-mcs-mode", default="plan", choices=["plan", "ergodic"],
                         help="rates the LP teacher plans with: plan (mean channel) or ergodic (expected delivery "
                              "under i.i.d. Rayleigh fading at the genie MCS, scenario S3)")
+    parser.add_argument("--shift", type=float, default=0.0,
+                        help="scenario S4: evaluate after every STA moved by this many metres (random direction), "
+                             "with the learners and the LP teacher's plan kept from the original topology")
     parser.add_argument("--local-csi", action="store_true",
                         help="append the instantaneous power gain of every AP's own links to its observation")
     parser.add_argument("--finetune-episodes", type=int, default=0,

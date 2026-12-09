@@ -1,0 +1,364 @@
+{
+  "config": {
+    "config": "configs/qh_ctde.yaml",
+    "topos": [
+      "L01",
+      "L03",
+      "L08",
+      "L17"
+    ],
+    "topology_file": "configs/topologies_random.yaml",
+    "loads": [
+      5.0
+    ],
+    "seeds": 1,
+    "episode_len": 200,
+    "learners": [
+      "mappo"
+    ],
+    "mcs": [
+      "genie"
+    ],
+    "fading": "none",
+    "fading_rho": 0.0,
+    "episodes": 1000,
+    "episodes_per_update": 4,
+    "workers": 4,
+    "quick": false,
+    "causal_oracle": false,
+    "gamma": 0.99,
+    "entropy_floor": 0.0,
+    "teacher": "lp_clock",
+    "lp_period": 20,
+    "bc_episodes": 20,
+    "bc_epochs": 20,
+    "teacher_coef": 1.0,
+    "msg_bits": 1,
+    "msg_teacher_coef": 0.0,
+    "mask_empty": false,
+    "clock_period": 20,
+    "lp_mcs_mode": "plan",
+    "shift": 5.0,
+    "local_csi": false,
+    "finetune_episodes": 0,
+    "teacher_decay": 0.5
+  },
+  "policies": [
+    "U",
+    "lp_clock20_fresh",
+    "random",
+    "greedy",
+    "round_robin",
+    "oracle",
+    "co_tdma",
+    "exact_oracle",
+    "lp_mw",
+    "lp_clock20",
+    "mappo+genie/argmax",
+    "mappo+genie/sampled"
+  ],
+  "results": {
+    "5.0": {
+      "L01": {
+        "arrival_bound": 11099.0,
+        "U": {
+          "mean": 7474.239424030481,
+          "std": 0.0,
+          "ratio_to_oracle": 1.06516166795361,
+          "ratio_std": 0.0
+        },
+        "lp_clock20_fresh": {
+          "mean": 7263.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0350577169730655,
+          "ratio_std": 0.0
+        },
+        "random": {
+          "mean": 4768.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6794926606812028,
+          "ratio_std": 0.0
+        },
+        "greedy": {
+          "mean": 3755.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.5351289724953684,
+          "ratio_std": 0.0
+        },
+        "round_robin": {
+          "mean": 4933.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.7030069830411857,
+          "ratio_std": 0.0
+        },
+        "oracle": {
+          "mean": 3755.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.5351289724953684,
+          "ratio_std": 0.0
+        },
+        "co_tdma": {
+          "mean": 4556.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6492803192247399,
+          "ratio_std": 0.0
+        },
+        "exact_oracle": {
+          "mean": 7017.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "lp_mw": {
+          "mean": 6488.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.9246116574034488,
+          "ratio_std": 0.0
+        },
+        "lp_clock20": {
+          "mean": 6337.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.9030924896679493,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/argmax": {
+          "mean": 6112.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.8710275046316089,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/sampled": {
+          "mean": 6050.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.8621918198660397,
+          "ratio_std": 0.0
+        }
+      },
+      "L03": {
+        "arrival_bound": 9308.75,
+        "U": {
+          "mean": 7498.880106201785,
+          "std": 0.0,
+          "ratio_to_oracle": 1.114246672541127,
+          "ratio_std": 0.0
+        },
+        "lp_clock20_fresh": {
+          "mean": 7310.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0861812778603268,
+          "ratio_std": 0.0
+        },
+        "random": {
+          "mean": 4758.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.7069836552748886,
+          "ratio_std": 0.0
+        },
+        "greedy": {
+          "mean": 4567.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6786032689450223,
+          "ratio_std": 0.0
+        },
+        "round_robin": {
+          "mean": 4935.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.7332838038632986,
+          "ratio_std": 0.0
+        },
+        "oracle": {
+          "mean": 5065.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.7526002971768202,
+          "ratio_std": 0.0
+        },
+        "co_tdma": {
+          "mean": 4556.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6769687964338782,
+          "ratio_std": 0.0
+        },
+        "exact_oracle": {
+          "mean": 6730.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "lp_mw": {
+          "mean": 6458.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.9595839524517088,
+          "ratio_std": 0.0
+        },
+        "lp_clock20": {
+          "mean": 6680.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.9925705794947994,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/argmax": {
+          "mean": 6082.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.9037147102526003,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/sampled": {
+          "mean": 5974.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.887667161961367,
+          "ratio_std": 0.0
+        }
+      },
+      "L08": {
+        "arrival_bound": 11138.416666666666,
+        "U": {
+          "mean": 8354.701829631103,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0583610121144038,
+          "ratio_std": 0.0
+        },
+        "lp_clock20_fresh": {
+          "mean": 8205.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0393970103876362,
+          "ratio_std": 0.0
+        },
+        "random": {
+          "mean": 5093.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6451735495312896,
+          "ratio_std": 0.0
+        },
+        "greedy": {
+          "mean": 3825.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.4845452242209273,
+          "ratio_std": 0.0
+        },
+        "round_robin": {
+          "mean": 5163.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6540410438307576,
+          "ratio_std": 0.0
+        },
+        "oracle": {
+          "mean": 5057.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6406131238915632,
+          "ratio_std": 0.0
+        },
+        "co_tdma": {
+          "mean": 4553.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.5767671649353939,
+          "ratio_std": 0.0
+        },
+        "exact_oracle": {
+          "mean": 7894.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "lp_mw": {
+          "mean": 7545.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.9557892069926527,
+          "ratio_std": 0.0
+        },
+        "lp_clock20": {
+          "mean": 7403.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.937800861413732,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/argmax": {
+          "mean": 6629.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.8397517101596149,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/sampled": {
+          "mean": 6622.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.8388649607296681,
+          "ratio_std": 0.0
+        }
+      },
+      "L17": {
+        "arrival_bound": 13802.25,
+        "U": {
+          "mean": 10029.755036126546,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0837120514453318,
+          "ratio_std": 0.0
+        },
+        "lp_clock20_fresh": {
+          "mean": 9654.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0431118314424634,
+          "ratio_std": 0.0
+        },
+        "random": {
+          "mean": 7044.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.7611021069692059,
+          "ratio_std": 0.0
+        },
+        "greedy": {
+          "mean": 6271.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.6775796866558617,
+          "ratio_std": 0.0
+        },
+        "round_robin": {
+          "mean": 7178.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.7755807671528904,
+          "ratio_std": 0.0
+        },
+        "oracle": {
+          "mean": 6589.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.7119394921663965,
+          "ratio_std": 0.0
+        },
+        "co_tdma": {
+          "mean": 4556.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.49227444624527283,
+          "ratio_std": 0.0
+        },
+        "exact_oracle": {
+          "mean": 9255.0,
+          "std": 0.0,
+          "ratio_to_oracle": 1.0,
+          "ratio_std": 0.0
+        },
+        "lp_mw": {
+          "mean": 9031.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.975796866558617,
+          "ratio_std": 0.0
+        },
+        "lp_clock20": {
+          "mean": 8625.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.9319286871961102,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/argmax": {
+          "mean": 7746.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.8369529983792544,
+          "ratio_std": 0.0
+        },
+        "mappo+genie/sampled": {
+          "mean": 7768.0,
+          "std": 0.0,
+          "ratio_to_oracle": 0.8393300918422474,
+          "ratio_std": 0.0
+        }
+      }
+    }
+  }
+}
