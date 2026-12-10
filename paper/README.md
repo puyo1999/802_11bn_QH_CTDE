@@ -1,5 +1,10 @@
 # Paper draft — Exact-oracle gap analysis (IEEE Access)
 
+> **Merged into Paper 4 (2026-12-10, author decision; not submitted).** The headroom analysis, the RL-only learner
+> results on L00–L19 and the related work now appear in the Paper 4 manuscript (`paper4/paper4_lp_distilled_mapc.tex`
+> on the author's PC, copy in the project files). This folder is kept as the record of the original draft and its
+> figure scripts; do not submit it separately.
+
 `main.tex` is a draft for IEEE Access. Every number in it comes from the committed result files below;
 items still open are marked in red with `\todo{...}`.
 
