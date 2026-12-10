@@ -52,7 +52,7 @@ IEEE 802.11bn, the amendment that defines Wi-Fi~8 with the target of ultra high 
 
 This paper quantifies that shift. The contributions are as follows.
 \begin{itemize}
-\item A model of STA mobility, filtered RSSI measurement, hysteresis-based roaming, handover interruption, and queue transfer, integrated with the MAPC scheduling model of~\todo{cite companion paper (exact-oracle gap analysis)}.
+\item A model of STA mobility, filtered RSSI measurement, hysteresis-based roaming, handover interruption, and queue transfer, integrated with the MAPC scheduling model of~\todo{cite companion paper: Paper 4 (IEEE 802.11bn LP time-sharing study, into which the exact-oracle draft paper/ was merged on 2026-12-10)}.
 \item Closed-form expressions for the length of the mis-association window and an approximation of the flapping rate as functions of the hysteresis margin, the time-to-trigger, the RSSI filter, the AP spacing, and the STA speed.
 \item An exact association-aware per-slot oracle, an ideal-association upper bound, and a finite-horizon oracle with a switching cost, which separate the loss caused by roaming delay from the loss caused by scheduling.
 \item A quantitative evaluation of the share of the mis-association loss that MAPC recovers and of the resulting shift of the optimal roaming parameters, for Co-TDMA, exact scheduling, and learned schedulers with centralized training and decentralized execution (CTDE).
@@ -117,7 +117,7 @@ In slot $t$, AP $i$ selects a target $u_i(t) \in \mathcal{S}_i(t) \cup \{\varnot
 \gamma_{i}(t) = \frac{h_{i,k}(t)\,P_{\text{rx}}\bigl(d_{i,k}(t)\bigr)}{\sum_{j \in \mathcal{A}(t) \setminus \{i\}} h_{j,k}(t)\,P_{\text{rx}}\bigl(d_{j,k}(t)\bigr) + P_{\text{N}}},
 \label{eq:sinr}
 \end{equation}
-where all powers are in linear scale and $h_{j,k}(t)$ is the small-scale fading power gain. MCS $m$ requires an SINR of at least $\theta_m = 2 + 1.5m$~dB and carries $c_m = 1 + \lfloor 1.5 m \rfloor$ packets per slot, as in~\todo{cite companion paper}.
+where all powers are in linear scale and $h_{j,k}(t)$ is the small-scale fading power gain. MCS $m$ requires an SINR of at least $\theta_m = 2 + 1.5m$~dB and carries $c_m = 1 + \lfloor 1.5 m \rfloor$ packets per slot, as in~\todo{cite companion paper: Paper 4 (IEEE 802.11bn LP time-sharing study, into which the exact-oracle draft paper/ was merged on 2026-12-10)}.
 
 \subsection{Queues and handover}
 The downlink queue $q_k(t) \in [0, Q_{\max}]$ of STA $k$ resides at its serving AP. In every slot, $A_k(t) \sim \text{Poisson}(\lambda)$ packets arrive, the backlog after arrivals is $\tilde{q}_k(t) = \min\bigl(q_k(t) + A_k(t), Q_{\max}\bigr)$, and
@@ -145,7 +145,7 @@ The roaming threshold condition holds beyond $x_{\text{roam}} = 10^{(P_{\text{tx
 T_{\text{MA}} = \frac{\max(x_{\Delta}, x_{\text{roam}}) - L/2}{v} + (n_{\text{TTT}} + n_{\text{HO}})\,T_{\text{slot}}.
 \label{eq:window}
 \end{equation}
-For $L = 20$~m and $\Delta_{\text{hys}} = 3$~dB, \eqref{eq:hysteresis_distance} gives 1.15~m, i.e., 1.15~s at a walking speed of 1~m/s, which is about 5.7 times the episode length of 200 slots used in~\todo{cite companion paper}.
+For $L = 20$~m and $\Delta_{\text{hys}} = 3$~dB, \eqref{eq:hysteresis_distance} gives 1.15~m, i.e., 1.15~s at a walking speed of 1~m/s, which is about 5.7 times the episode length of 200 slots used in~\todo{cite companion paper: Paper 4 (IEEE 802.11bn LP time-sharing study, into which the exact-oracle draft paper/ was merged on 2026-12-10)}.
 
 \subsection{Flapping rate}
 Near the boundary, the filtered RSSI difference is $D_k(t) = \mu_k(t) + \varepsilon_k(t)$, where $\mu_k(t)$ is the deterministic difference~\eqref{eq:rssi_difference} at the current position and $\varepsilon_k(t)$ is the difference of the two filtered measurement deviations. For deviations that are independent across slots and APs, the stationary variance of $\varepsilon_k(t)$ under~\eqref{eq:filter} is

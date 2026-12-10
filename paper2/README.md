@@ -1,6 +1,6 @@
 # Paper 2 draft — MAPC-assisted roaming (IEEE Access)
 
-Follow-up to `paper/` (exact-oracle gap analysis). Model and placement plan: `docs/mobility_association_model.md`.
+Follow-up to the IEEE 802.11bn MAPC study, now Paper 4 (the exact-oracle draft `paper/` was merged into it on 2026-12-10). Model and placement plan: `docs/mobility_association_model.md`.
 Experiment plan (scenarios, factors, schedulers, experiments E0–E6): `docs/paper2_experiment_plan.md`.
 
 ## Status

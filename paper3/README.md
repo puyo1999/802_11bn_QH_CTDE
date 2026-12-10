@@ -4,7 +4,7 @@ Title: *When Does Multi-Cell Coordination Pay Off? An Exact-Oracle Gap Analysis 
 
 Overleaf project name: `MultiCell_OracleGap_5GNR`
 
-Plan: `docs/paper3_5g_multicell_plan.md`. Companion papers: `paper/` (IEEE 802.11bn exact-oracle gap analysis),
+Plan: `docs/paper3_5g_multicell_plan.md`. Companion papers: Paper 4 (IEEE 802.11bn LP time-sharing study, which absorbed the exact-oracle draft `paper/` on 2026-12-10),
 `paper2/` (MAPC-assisted roaming).
 
 ## Status
