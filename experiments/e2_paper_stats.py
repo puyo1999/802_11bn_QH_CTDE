@@ -27,7 +27,7 @@ E3 = os.environ.get("E2SET") == "e3" or E3IL
 IL = os.environ.get("E2SET") in ("il", "e3il")
 DIRS = ({"e4_il_rayleigh_csi": "", "e3_rayleigh_csi": "ilppo:", "e3_rayleigh_rl_csi": "rl:"} if E3IL else
         {"e3_rayleigh_csi": "", "e3_rayleigh_nocsi": "nocsi:", "e3_rayleigh_rl_csi": "rl:"} if E3 else
-        {"e4_il_only": "", "e2c_random_lp": "ilppo:", "e2c_random_rl_mappo": "rl:"} if IL else
+        {"e4_il_only": "", "e4_il_central": "", "e2c_random_lp": "ilppo:", "e2c_random_rl_mappo": "rl:"} if IL else
         {"e2c_random_lp": "", "e2c_random_lp_msg2": "", "e2c_random_rl_mappo": "rl:"})
 TEACHER, REF, DELTA, B = "lp_clock20", "exact_oracle", 5.0, 10000
 # E2REF=U: express throughputs as rho = T / U_ep with U from experiments/e0_upper_bound.json (E0), so that
@@ -135,7 +135,9 @@ if IL:
 if E3IL:
     pass
 elif IL:
-    pass
+    family("Delta_obs sign: decentralized student vs centralized student (positive = decentralized delivers more)",
+           [(s, "central+genie/" + s.split("/")[1]) for s in students if not s.startswith("central")
+            and any("central+genie/" + s.split("/")[1] in d for d in rows.values())])
 elif not E3:
     family("Message bits (H4, descriptive): distilled 2-bit student vs distilled MAPPO (b = 0), two-sided Wilcoxon",
            [("mappo_msg+genie/argmax", "mappo+genie/argmax"), ("mappo_msg+genie/sampled", "mappo+genie/sampled")])

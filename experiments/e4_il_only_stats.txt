@@ -4,30 +4,42 @@ Throughput in % of U / retention kappa in % of LP teacher / fidelity F, mean [95
   lp_clock20                         T/ref   97.1 [ 96.7, 97.4]
   co_tdma                            T/ref   70.0 [ 61.0, 78.4]
   exact_oracle                       T/ref   96.0 [ 94.2, 97.7]
+  central+genie/argmax               T/ref   97.4 [ 96.9, 98.0] | kappa 100.3 [100.1,100.6] | F  99.3 [ 99.1, 99.4]
+  central+genie/sampled              T/ref   97.4 [ 96.8, 97.9] | kappa 100.3 [100.0,100.6] | F  98.8 [ 98.7, 99.0]
   mappo+genie/argmax                 T/ref   97.4 [ 96.9, 98.0] | kappa 100.4 [100.1,100.7] | F  99.0 [ 98.8, 99.2]
   mappo+genie/sampled                T/ref   97.4 [ 96.8, 98.0] | kappa 100.3 [100.0,100.6] | F  98.0 [ 97.3, 98.5]
-  ilppo:central+genie/argmax         T/ref   90.1 [ 87.7, 92.5] | kappa  92.8 [ 90.6, 95.1] | F  81.1 [ 78.9, 82.9]
-  ilppo:central+genie/sampled        T/ref   89.7 [ 87.7, 91.8] | kappa  92.4 [ 90.5, 94.4] | F  78.4 [ 76.4, 80.4]
+  ilppo:central+genie/argmax         T/ref   90.1 [ 87.7, 92.4] | kappa  92.8 [ 90.5, 95.1] | F  81.1 [ 79.0, 82.9]
+  ilppo:central+genie/sampled        T/ref   89.7 [ 87.7, 91.8] | kappa  92.4 [ 90.5, 94.4] | F  78.4 [ 76.3, 80.4]
   ilppo:mappo+genie/argmax           T/ref   92.8 [ 90.9, 94.6] | kappa  95.5 [ 93.8, 97.2] | F  87.7 [ 85.4, 90.0]
-  ilppo:mappo+genie/sampled          T/ref   91.4 [ 89.6, 93.1] | kappa  94.1 [ 92.4, 95.8] | F  84.8 [ 82.6, 87.0]
-  rl:mappo+genie/argmax              T/ref   74.3 [ 69.8, 79.0] | kappa  76.5 [ 71.9, 81.3] | F  30.4 [ 26.5, 34.4]
-  rl:mappo+genie/sampled             T/ref   82.0 [ 78.6, 85.6] | kappa  84.4 [ 81.0, 87.9] | F  37.5 [ 33.3, 42.0]
+  ilppo:mappo+genie/sampled          T/ref   91.4 [ 89.6, 93.2] | kappa  94.1 [ 92.4, 95.8] | F  84.8 [ 82.5, 87.0]
+  rl:mappo+genie/argmax              T/ref   74.3 [ 69.7, 79.0] | kappa  76.5 [ 71.9, 81.2] | F  30.4 [ 26.6, 34.5]
+  rl:mappo+genie/sampled             T/ref   82.0 [ 78.6, 85.5] | kappa  84.4 [ 81.0, 87.9] | F  37.5 [ 33.2, 42.0]
 
 H1 distilled vs RL-only (same information), two-sided Wilcoxon
-  mappo+genie/argmax - rl:mappo+genie/argmax:  +23.1 pp [+18.7,+27.5], 20/20 ahead, p = 1.91e-06, Holm p = 3.81e-06, r = +1.00
-  mappo+genie/sampled - rl:mappo+genie/sampled:  +15.4 pp [+12.1,+18.6], 20/20 ahead, p = 1.91e-06, Holm p = 3.81e-06, r = +1.00
+  mappo+genie/argmax - rl:mappo+genie/argmax:  +23.1 pp [+18.8,+27.5], 20/20 ahead, p = 1.91e-06, Holm p = 3.81e-06, r = +1.00
+  mappo+genie/sampled - rl:mappo+genie/sampled:  +15.4 pp [+12.2,+18.6], 20/20 ahead, p = 1.91e-06, Holm p = 3.81e-06, r = +1.00
 
 H2 distilled vs Co-TDMA, two-sided Wilcoxon
-  mappo+genie/argmax - co_tdma:  +27.5 pp [+19.1,+36.0], 18/20 ahead, p = 9.54e-06, Holm p = 1.91e-05, r = +0.97
-  mappo+genie/sampled - co_tdma:  +27.4 pp [+19.1,+35.9], 18/20 ahead, p = 9.54e-06, Holm p = 1.91e-05, r = +0.97
+  central+genie/argmax - co_tdma:  +27.5 pp [+19.3,+36.0], 18/20 ahead, p = 9.54e-06, Holm p = 3.81e-05, r = +0.97
+  central+genie/sampled - co_tdma:  +27.4 pp [+19.1,+36.1], 18/20 ahead, p = 9.54e-06, Holm p = 3.81e-05, r = +0.97
+  mappo+genie/argmax - co_tdma:  +27.5 pp [+19.2,+36.2], 18/20 ahead, p = 9.54e-06, Holm p = 3.81e-05, r = +0.97
+  mappo+genie/sampled - co_tdma:  +27.4 pp [+19.3,+35.8], 18/20 ahead, p = 9.54e-06, Holm p = 3.81e-05, r = +0.97
 
 H3 non-inferiority to LP teacher: H0 T_LP - T_S >= delta (= 5.0 pp of U); one-sided Wilcoxon on (T_S - T_LP + delta) > 0
-  mappo+genie/argmax - lp_clock20:   +0.3 pp [+0.1,+0.6], 17/20 ahead, p = 9.54e-07, Holm p = 1.91e-06, r = +1.00
-  mappo+genie/sampled - lp_clock20:   +0.3 pp [-0.0,+0.6], 11/20 ahead, p = 9.54e-07, Holm p = 1.91e-06, r = +1.00
+  central+genie/argmax - lp_clock20:   +0.3 pp [+0.1,+0.6], 15/20 ahead, p = 9.54e-07, Holm p = 3.81e-06, r = +1.00
+  central+genie/sampled - lp_clock20:   +0.3 pp [+0.0,+0.6], 11/20 ahead, p = 9.54e-07, Holm p = 3.81e-06, r = +1.00
+  mappo+genie/argmax - lp_clock20:   +0.3 pp [+0.1,+0.7], 17/20 ahead, p = 9.54e-07, Holm p = 3.81e-06, r = +1.00
+  mappo+genie/sampled - lp_clock20:   +0.3 pp [-0.0,+0.6], 11/20 ahead, p = 9.54e-07, Holm p = 3.81e-06, r = +1.00
 
 Imitation only vs imitation + PPO (E2 distillation), two-sided Wilcoxon
-  mappo+genie/argmax - ilppo:mappo+genie/argmax:   +4.7 pp [+3.3,+6.2], 20/20 ahead, p = 1.91e-06, Holm p = 3.81e-06, r = +1.00
-  mappo+genie/sampled - ilppo:mappo+genie/sampled:   +6.0 pp [+4.6,+7.5], 20/20 ahead, p = 1.91e-06, Holm p = 3.81e-06, r = +1.00
+  central+genie/argmax - ilppo:central+genie/argmax:   +7.3 pp [+5.4,+9.4], 19/20 ahead, p = 3.81e-06, Holm p = 7.63e-06, r = +0.99
+  central+genie/sampled - ilppo:central+genie/sampled:   +7.7 pp [+5.9,+9.4], 19/20 ahead, p = 3.81e-06, Holm p = 7.63e-06, r = +0.99
+  mappo+genie/argmax - ilppo:mappo+genie/argmax:   +4.7 pp [+3.2,+6.2], 20/20 ahead, p = 1.91e-06, Holm p = 7.63e-06, r = +1.00
+  mappo+genie/sampled - ilppo:mappo+genie/sampled:   +6.0 pp [+4.6,+7.5], 20/20 ahead, p = 1.91e-06, Holm p = 7.63e-06, r = +1.00
+
+Delta_obs sign: decentralized student vs centralized student (positive = decentralized delivers more)
+  mappo+genie/argmax - central+genie/argmax:   +0.0 pp [-0.1,+0.1], 12/20 ahead, p = 0.494, Holm p = 0.777, r = +0.18
+  mappo+genie/sampled - central+genie/sampled:   +0.0 pp [-0.1,+0.2], 8/20 ahead, p = 0.388, Holm p = 0.777, r = -0.23
 
 LP teacher vs exact oracle (pp of U)
   lp_clock20 - exact_oracle: +1.1 pp [-0.4,+2.8], 10/20 ahead, p = 0.571
