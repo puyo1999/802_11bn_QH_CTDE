@@ -8,12 +8,12 @@ Throughput in % of U / retention kappa in % of LP teacher / fidelity F, mean [95
   mappo+genie/sampled                T/ref   85.4 [ 80.4, 90.3] | kappa  99.9 [ 99.7,100.0] | F  97.8 [ 97.2, 98.3]
   ilppo:mappo+genie/argmax           T/ref   81.3 [ 76.1, 86.4] | kappa  95.0 [ 93.7, 96.1] | F  86.6 [ 85.0, 88.3]
   ilppo:mappo+genie/sampled          T/ref   80.3 [ 75.2, 85.4] | kappa  93.8 [ 92.5, 95.2] | F  83.9 [ 82.2, 85.5]
-  rl:mappo+genie/argmax              T/ref   71.5 [ 64.0, 79.0] | kappa  82.0 [ 77.0, 86.9] | F  33.3 [ 28.6, 38.2]
-  rl:mappo+genie/sampled             T/ref   74.7 [ 68.1, 81.3] | kappa  86.1 [ 82.9, 89.3] | F  36.6 [ 31.9, 41.6]
+  rl:mappo+genie/argmax              T/ref   72.6 [ 66.5, 78.9] | kappa  84.4 [ 81.4, 87.7] | F  34.7 [ 30.2, 39.4]
+  rl:mappo+genie/sampled             T/ref   74.8 [ 68.9, 81.0] | kappa  87.1 [ 84.5, 89.9] | F  37.3 [ 33.0, 42.0]
 
 H1 distilled vs RL-only (same information), two-sided Wilcoxon
-  mappo+genie/argmax - rl:mappo+genie/argmax:  +14.0 pp [+10.1,+17.7], 18/20 ahead, p = 1.34e-05, Holm p = 1.34e-05, r = +0.96
-  mappo+genie/sampled - rl:mappo+genie/sampled:  +10.7 pp [+8.2,+13.2], 19/20 ahead, p = 3.81e-06, Holm p = 7.63e-06, r = +0.99
+  mappo+genie/argmax - rl:mappo+genie/argmax:  +12.8 pp [+10.2,+15.2], 19/20 ahead, p = 3.81e-06, Holm p = 3.81e-06, r = +0.99
+  mappo+genie/sampled - rl:mappo+genie/sampled:  +10.5 pp [+8.3,+12.6], 20/20 ahead, p = 1.91e-06, Holm p = 3.81e-06, r = +1.00
 
 H2 distilled vs Co-TDMA, two-sided Wilcoxon
   mappo+genie/argmax - co_tdma:  +22.6 pp [+16.1,+29.9], 19/20 ahead, p = 5.72e-06, Holm p = 1.14e-05, r = +0.98

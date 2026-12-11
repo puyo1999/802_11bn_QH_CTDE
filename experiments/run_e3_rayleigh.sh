@@ -5,7 +5,8 @@
 #   (B) main : students observe the instantaneous gain of their own links (--local-csi);
 #              distillation (1000 episodes); RL fine-tuning only in the 8-job pilot (see below)
 #   (A) control: same without --local-csi on L01 L03 L08 L17 (4 topologies), seed 0 only
-#   RL only : MAPPO with --local-csi trained by RL alone for 1000 episodes (budget of the distillation in (B)), seed 0 only
+#   RL only : MAPPO with --local-csi trained by RL alone for 1000 episodes (budget of the distillation in (B)), seed 0 only;
+#             seed 1 added 2026-12-12 for the AI review (same command with --seeds 2, seed-0 jobs cached)
 #   (user request 2026-12-09: halve the RL-only and control runs; seed 0 keeps n = 20 topologies for RL only)
 # no set -e: the summary table of oracle_gap.py fails on the mixed +ft rows of the pilot; job files are complete
 ALL="L00 L01 L02 L03 L04 L05 L06 L07 L08 L09 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19"
