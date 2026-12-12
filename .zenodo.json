@@ -1,0 +1,9 @@
+{
+  "title": "802_11bn_QH_CTDE: simulator, LP time-sharing teacher, and decentralized students for IEEE 802.11bn multi-AP coordination",
+  "upload_type": "software",
+  "description": "Code and result files for the paper \"The Teacher's Model, Not Decentralization, Limits Learned Multi-AP Coordination in IEEE 802.11bn\": the slot-level MAPC simulator, the random topology generator (design seeds 2026 and 2027), the periodic LP time-sharing teacher, MAPPO students trained by imitation, the per-slot exact oracle, the fluid upper bound, and the scripts of every experiment.",
+  "creators": [{"name": "Kim, Pyoungyun", "affiliation": "Korea University"}],
+  "license": "MIT",
+  "keywords": ["IEEE 802.11bn", "multi-access point coordination", "imitation learning", "linear programming", "multi-agent reinforcement learning"],
+  "version": "paper4-v1.0"
+}

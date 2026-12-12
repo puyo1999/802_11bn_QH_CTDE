@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "802_11bn_QH_CTDE: simulator, LP time-sharing teacher, and decentralized students for IEEE 802.11bn multi-AP coordination"
+authors:
+  - family-names: Kim
+    given-names: Pyoungyun
+    affiliation: Korea University
+version: paper4-v1.0
+license: MIT
+repository-code: "https://github.com/puyo1999/802_11bn_QH_CTDE"
+keywords:
+  - IEEE 802.11bn
+  - multi-access point coordination
+  - imitation learning
+  - linear programming
+  - multi-agent reinforcement learning
