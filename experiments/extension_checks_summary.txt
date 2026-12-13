@@ -32,3 +32,26 @@ P= 10 teacher rho  95.21 delay  7.74 p95  21.3
 P= 40 n=10 argmax  rho  97.00 kappa  100.2 (min  99.9) F  99.1 delay  6.12 p95  18.6
 P= 40 n=10 sampled rho  96.76 kappa  100.0 (min  99.5) F  98.2 delay  6.45 p95  19.4
 P= 40 teacher rho  96.79 delay  6.43 p95  19.4
+
+== RL alone (S1, seed 0, 10 episodes): kappa vs LP teacher, F, change of training throughput over the second half of training
+base     argmax  n=4 kappa   68.6 (min  59.7) F  27.2
+base     sampled n=4 kappa   77.6 (min  75.1) F  31.9
+         config {'name': 'base', 'episodes': 1000}; training throughput, last 100 vs 100 before the half: +2.8%
+clip01   argmax  n=4 kappa   69.2 (min  58.9) F  26.5 | vs base +0.61 pp (above 1/4)
+clip01   sampled n=4 kappa   76.9 (min  73.8) F  31.8 | vs base -0.68 pp (above 3/4)
+         config {'name': 'clip01', 'episodes': 1000, 'clip': 0.1}; training throughput, last 100 vs 100 before the half: +2.7%
+clip03   argmax  n=4 kappa   70.2 (min  65.9) F  25.0 | vs base +1.54 pp (above 2/4)
+clip03   sampled n=4 kappa   77.7 (min  75.6) F  32.5 | vs base +0.15 pp (above 3/4)
+         config {'name': 'clip03', 'episodes': 1000, 'clip': 0.3}; training throughput, last 100 vs 100 before the half: +2.1%
+clip05   argmax  n=4 kappa   73.4 (min  68.2) F  28.9 | vs base +4.69 pp (above 3/4)
+clip05   sampled n=4 kappa   77.8 (min  77.4) F  33.0 | vs base +0.21 pp (above 2/4)
+         config {'name': 'clip05', 'episodes': 1000, 'clip': 0.5}; training throughput, last 100 vs 100 before the half: +2.9%
+ent005   argmax  n=4 kappa   71.2 (min  57.6) F  29.6 | vs base +2.51 pp (above 3/4)
+ent005   sampled n=4 kappa   75.6 (min  72.4) F  30.8 | vs base -1.92 pp (above 1/4)
+         config {'name': 'ent005', 'episodes': 1000, 'entropy_coef': 0.05}; training throughput, last 100 vs 100 before the half: +2.7%
+ep2000   argmax  n=4 kappa   76.6 (min  67.5) F  35.8 | vs base +7.74 pp (above 4/4)
+ep2000   sampled n=4 kappa   81.0 (min  79.2) F  34.7 | vs base +3.31 pp (above 4/4)
+         config {'name': 'ep2000', 'episodes': 2000}; training throughput, last 100 vs 100 before the half: +8.1%
+lr1e3    argmax  n=4 kappa   74.1 (min  67.6) F  28.5 | vs base +5.36 pp (above 3/4)
+lr1e3    sampled n=4 kappa   77.4 (min  76.6) F  30.9 | vs base -0.17 pp (above 2/4)
+         config {'name': 'lr1e3', 'episodes': 1000, 'lr': 0.001}; training throughput, last 100 vs 100 before the half: +4.2%

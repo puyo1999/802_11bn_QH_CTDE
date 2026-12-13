@@ -154,7 +154,8 @@ def run_episode(env, act, observe, seed: int, teacher=None) -> tuple[float, floa
 
 TRAIN_KEYS = ("episodes", "episodes_per_update", "gamma", "entropy_floor", "bc_episodes", "bc_epochs",
               "teacher", "teacher_coef", "teacher_decay", "clock_period", "msg_bits", "msg_teacher_coef", "mask_empty",
-              "fading", "lp_mcs_mode", "local_csi", "finetune_episodes", "shift", "ppo_coef")
+              "fading", "lp_mcs_mode", "local_csi", "finetune_episodes", "shift", "ppo_coef",
+              "clip", "lr", "entropy_coef", "ppo_epochs")
 
 
 def job_name(job: tuple) -> str:
@@ -230,6 +231,7 @@ def run_job(args, job: tuple) -> list[dict]:
                       gamma=args.gamma, entropy_floor=args.entropy_floor,
                       teacher_coef=args.teacher_coef, teacher_decay=args.teacher_decay,
                       mask_empty=args.mask_empty, ppo_coef=args.ppo_coef,
+                      clip=args.clip, lr=args.lr, entropy_coef=args.entropy_coef, epochs=args.ppo_epochs,
                       **({"msg_bits": args.msg_bits, "msg_teacher_coef": args.msg_teacher_coef}
                          if key == "mappo_msg" else {}))
         train_env = wrap(make_oracle_env(args, topo, load))   # S4: the topology before the STAs moved
@@ -325,6 +327,10 @@ def main() -> None:
     parser.add_argument("--bc-epochs", type=int, default=20)
     parser.add_argument("--teacher-coef", type=float, default=0.0,
                         help="weight of the imitation term during PPO (0 = none)")
+    parser.add_argument("--clip", type=float, default=0.2, help="PPO clipping parameter epsilon")
+    parser.add_argument("--lr", type=float, default=3e-4, help="Adam learning rate (annealed linearly to 5%%)")
+    parser.add_argument("--entropy-coef", type=float, default=0.01, help="start value of the entropy bonus")
+    parser.add_argument("--ppo-epochs", type=int, default=4, help="PPO epochs per update")
     parser.add_argument("--ppo-coef", type=float, default=1.0,
                         help="weight of the PPO actor loss and entropy bonus; 0 with a constant teacher "
                              "(--teacher-decay 1e9) gives imitation only (behavior cloning with DAgger labels)")

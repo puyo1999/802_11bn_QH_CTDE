@@ -84,7 +84,38 @@ def pstud():
               f" p95 {np.mean([m(r['teacher'], 'delay_p95') for r in R.values()]):5.1f}")
 
 
+def rlsweep():
+    """RL-alone MAPPO with PPO settings varied (configs from extension_checks.py --configs)."""
+    rows = {}
+    for f in sorted(glob.glob(f"{D}/rlsweep/*.json")):
+        r = json.load(open(f))
+        rows.setdefault(r["config"]["name"], {})[os.path.basename(f)[-8:-5]] = r
+    if not rows:
+        return
+    print("\n== RL alone (S1, seed 0, 10 episodes): kappa vs LP teacher, F, change of training throughput over "
+          "the second half of training")
+    base = rows.get("base", {})
+    for name, R in sorted(rows.items(), key=lambda kv: kv[0] != "base"):
+        cfg = next(iter(R.values()))["config"]
+        for mode in ("argmax", "sampled"):
+            kap = [100 * m(r[f"student_{mode}"]) / m(r["teacher"]) for r in R.values()]
+            fid = [100 * m(r[f"student_{mode}"], "fid") for r in R.values()]
+            line = f"{name:8s} {mode:7s} n={len(R)} kappa {np.mean(kap):6.1f} (min {np.min(kap):5.1f}) F {np.mean(fid):5.1f}"
+            common = [t for t in R if t in base]
+            if name != "base" and common:
+                d = [100 * (m(R[t][f"student_{mode}"]) - m(base[t][f"student_{mode}"])) / R[t]["U_200"] for t in common]
+                line += f" | vs base {np.mean(d):+.2f} pp (above {int((np.array(d) > 0).sum())}/{len(d)})"
+            print(line)
+        rise = []
+        for r in R.values():
+            c = np.asarray(r["curve"], dtype=float)
+            h = len(c) // 2
+            rise.append(100 * (c[-100:].mean() - c[h - 100:h].mean()) / c[h - 100:h].mean())
+        print(f"{'':8s} config {cfg}; training throughput, last 100 vs 100 before the half: {np.mean(rise):+.1f}%")
+
+
 if __name__ == "__main__":
     adapt()
     tdelay()
     pstud()
+    rlsweep()
