@@ -1,0 +1,7 @@
+== S1, L00-L19, lambda=5, 2 seeds, topology as unit; teacher under genie link adaptation (same as the students)
+rho LP plan MCS 97.10  genie 97.54  (genie - plan +0.45 pp of U, CI [0.21 0.75], higher on 19/20, equal 1/20); episodes above U: 2
+MAPPO distilled    argmax  rho 97.44  kappa plan 100.35  kappa genie 99.90 CI [ 99.77 100.  ]  min 99.03  F 99.0 | student - teacher(genie) -0.10 pp CI [-0.23  0.  ] above 8 below 12 p2=0.09 | NI(delta=5%) p=9.5e-07
+MAPPO distilled    sampled rho 97.38  kappa plan 100.29  kappa genie 99.83 CI [99.72 99.96]  min 99.34  F 98.0 | student - teacher(genie) -0.16 pp CI [-0.28 -0.04] above 4 below 16 p2=0.015 | NI(delta=5%) p=9.5e-07
+central distilled  argmax  rho 97.42  kappa plan 100.33  kappa genie 99.87 CI [99.79 99.94]  min 99.36  F 99.3 | student - teacher(genie) -0.13 pp CI [-0.2  -0.06] above 4 below 15 p2=0.0019 | NI(delta=5%) p=9.5e-07
+central distilled  sampled rho 97.38  kappa plan 100.29  kappa genie 99.83 CI [99.75 99.91]  min 99.46  F 98.8 | student - teacher(genie) -0.16 pp CI [-0.24 -0.09] above 4 below 16 p2=0.00071 | NI(delta=5%) p=9.5e-07
+decomposition (argmax, genie teacher): 1-rho 2.56 = model 2.46 + imit +0.13 + obs -0.03

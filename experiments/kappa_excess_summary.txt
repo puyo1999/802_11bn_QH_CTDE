@@ -1,0 +1,35 @@
+== kappa > 100 %: imitation-only MAPPO (seed 0, deterministic) vs LP teacher P=20, S1, 20 topologies, 10 episodes each
+A: planned STA empty before this slot's arrivals (teacher mutes), refilled by them, student serves it
+B: teacher mutes for an empty planned STA, student serves another STA with a nonempty queue
+O: every other effective disagreement (queues at transmission time)
+gains: student - teacher delivery in the same slot state (one-slot counterfactual), packets over 10 episodes
+topo   kappa  exc_pp  stored  F_raw  F_eff     A     B     O   gainA   gainB   gainO  gainMix
+L00  100.01   +0.01  100.08   99.1   99.1    20     0    35     +33      +0    -211      +0
+L01   99.66   -0.33   99.80   99.2   99.2    32     0    34     -77      +0    -129      -6
+L02  100.00   -0.00  100.20   99.1   99.1    46     0    63     +87      +0    -207      -7
+L03   99.74   -0.25   99.89   99.4   99.4    38     0    21      +4      +0    -113     -13
+L04   99.87   -0.13  100.23   99.0   99.0    25     0    38     +56      +0    -105      +0
+L05  100.00   +0.00  100.07   99.6   99.6    17     0    37     +60      +0    -181      +0
+L06   99.35   -0.63   99.96   99.0   99.0    48     0    53    -294      +0    -195      +0
+L07  100.04   +0.04  100.76   99.4   99.4     9     0    69     +35      +0     -91      -1
+L08   99.70   -0.29   99.93   99.3   99.3    34     0    45     +13      +0    -182      +0
+L09  100.11   +0.10  100.16   99.1   99.1    18     0    51     +36      +0     -81      +0
+L10  100.36   +0.35  102.27   98.8   98.8     2     0    91      +8      +0     +91      +0
+L11  100.00   +0.00  100.26   99.2   99.2    16     0    84     +59      +0    -211      -4
+L12   99.98   -0.02  100.06   99.4   99.4    16     0    23      -7      +0     -82      -2
+L13   99.96   -0.04  100.06   98.6   98.6    48     3    86    +116     +46    -266      +1
+L14   99.80   -0.20   99.97   98.9   98.9    30     0    38     -30      +0    -121      -9
+L15  100.01   +0.01  101.79   98.0   98.0    25     0   179     +20      +0    -171     +23
+L16   99.97   -0.03  100.04   99.1   99.1    22     0    48     +77      +0    -138      +0
+L17   99.86   -0.13   99.91   99.3   99.3    25     0    49     +45      +0     -38      +0
+L18  100.03   +0.03  100.12   99.0   99.0    30     0    33     +26      +0    -131      +0
+L19   99.87   -0.12  100.51   98.1   98.1    71     0    79    -333      +0    -199     -11
+mean kappa 99.92 (stored run 100.30); excess -0.082 pp of U; student above teacher on 8/20 topologies
+decisions 180000, raw disagreements 1737 (0.96%), effective 1731 (0.96%)
+  A: 572 decisions (33.0% of effective), slots with only A: 536, gain -66 packets (-0.12 per slot)
+  B: 3 decisions (0.2% of effective), slots with only B: 2, gain +46 packets (+23.00 per slot)
+  O: 1156 decisions (66.8% of effective), slots with only O: 822, gain -2761 packets (-3.36 per slot)
+  mixed slots 27, gain -29
+sum of one-slot gains -2810 packets vs episode excess student - teacher -1171 packets
+per topology mean, pp of U: excess -0.082, gain A -0.034, B +0.002, O+mixed -0.212
+Spearman(gain A+B, excess) over topologies: 0.41 (p=0.07)
