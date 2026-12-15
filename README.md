@@ -128,8 +128,8 @@ mod1 환경 기준 결과(v1/v2)로, 참고용으로 남겨 둔다.
 ## Paper 4 reproduction
 
 *The Teacher's Model, Not Decentralization, Limits Learned Multi-AP Coordination in IEEE 802.11bn*
-(P. Kim and T. Kim). Code archive: Zenodo, DOI [10.5281/zenodo.25128421](https://doi.org/10.5281/zenodo.25128421)
-(release `paper4-v1.0`); the experiments added after v1.0 (Sections VII-E/F, the delay, epsilon and RL-setting
+(P. Kim and T. Kim). Code archive: Zenodo, DOI [10.5281/zenodo.25242999](https://doi.org/10.5281/zenodo.25242999)
+(release `paper4-v1.2`; first release `paper4-v1.0`: [10.5281/zenodo.25128421](https://doi.org/10.5281/zenodo.25128421)); the experiments added after v1.0 (Sections VII-E/F, the delay, epsilon and RL-setting
 checks, and the LP teacher under the students' link adaptation) are in release `paper4-v1.1` and later of branch
 `claude/paper4-lp-distill`; this reproduction section is in `paper4-v1.2`.
 
