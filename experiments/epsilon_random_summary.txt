@@ -1,0 +1,7 @@
+== eps-random actions at execution, S1, L01 L03 L08 L17, seed 0, ten episodes; genie MCS for all
+eps    student kappa  teacher+eps kappa   student rho  teacher rho   (kappa vs teacher at eps=0, %)
+0.0      99.74 [ 99.66, 99.86]   100.00          96.39      96.64
+0.01     99.26 [ 98.99, 99.45]    99.52          95.93      96.18
+0.05     97.48 [ 97.03, 97.87]    97.74          94.21      94.46
+0.1      95.42 [ 94.42, 95.79]    95.70          92.21      92.48
+0.2      91.13 [ 88.91, 91.99]    91.32          88.07      88.25

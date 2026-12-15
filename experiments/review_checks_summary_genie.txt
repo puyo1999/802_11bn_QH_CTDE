@@ -1,0 +1,57 @@
+== teacher, n=20 topologies, 10 episodes each; rho = mean throughput / U (%)
+T= 200 lp_clock_P5          rho  93.30  min  84.95  diff vs P20 -3.64 [-4.96, -2.39] above 3/20 p=3.6e-05
+T= 200 lp_clock_P10         rho  95.99  min  92.57  diff vs P20 -0.95 [-1.49, -0.42] above 5/20 p=0.0073
+T= 200 lp_clock_P20         rho  96.95  min  94.44  diff vs P20 +0.00 [+0.00, +0.00] above 0/20 p=1
+T= 200 lp_clock_P40         rho  97.22  min  95.74  diff vs P20 +0.28 [+0.04, +0.51] above 14/20 p=0.036
+T= 200 lp_clock_P80         rho  97.43  min  96.17  diff vs P20 +0.48 [+0.31, +0.67] above 18/20 p=4.8e-05
+T= 200 lp_clock_P20_pair    rho  90.44  min  58.98  diff vs P20 -6.51 [-10.84, -3.21] above 1/20 p=3.8e-06
+T= 200 maxweight            rho  98.00  min  96.19  diff vs P20 +1.05 [+0.62, +1.53] above 16/20 p=0.00021
+T= 200 co_tdma              rho  69.91  min  30.99  diff vs P20 -27.04 [-35.33, -18.81] above 2/20 p=9.5e-06
+T= 200 exact_oracle         rho  95.45  min  84.94  diff vs P20 -1.49 [-3.14, -0.06] above 11/20 p=0.29
+T=1000 lp_clock_P5          rho  93.53  min  85.05  diff vs P20 -4.39 [-5.84, -3.04] above 3/20 p=2.7e-05
+T=1000 lp_clock_P10         rho  96.46  min  93.25  diff vs P20 -1.47 [-2.10, -0.82] above 5/20 p=0.0012
+T=1000 lp_clock_P20         rho  97.93  min  95.64  diff vs P20 +0.00 [+0.00, +0.00] above 0/20 p=1
+T=1000 lp_clock_P40         rho  98.55  min  97.45  diff vs P20 +0.63 [+0.41, +0.85] above 18/20 p=1.9e-05
+T=1000 lp_clock_P80         rho  98.91  min  98.16  diff vs P20 +0.98 [+0.77, +1.22] above 19/20 p=3.8e-06
+episode-to-episode CV of the P20 teacher: mean 0.82%, max 1.35%
+P20 rho on the first (original) episode only: 97.90
+
+== student (imitation only, seed 0), n=20; kappa vs nominal teacher, kappa' vs same-offset teacher
+nominal  argmax  kappa   99.9 (min  99.3) F  99.0 diff vs nominal teacher (pp U) -0.08 [-0.17, -0.00] p=0.09
+nominal  sampled kappa   99.8 (min  99.2) F  98.0 diff vs nominal teacher (pp U) -0.23 [-0.34, -0.13] p=0.00071
+drift    argmax  kappa   90.5 (min  78.7) F  97.5 diff vs nominal teacher (pp U) -9.17 [-12.02, -6.36] p=5.7e-06 kappa'  100.2
+drift    sampled kappa   90.5 (min  79.3) F  96.5 diff vs nominal teacher (pp U) -9.16 [-11.89, -6.40] p=5.7e-06 kappa'  100.2
+   teacher with drift offsets: kappa   90.3 (min  78.5)
+async    argmax  kappa   89.0 (min  75.2) F  97.0 diff vs nominal teacher (pp U) -10.63 [-13.91, -7.48] p=9.5e-06 kappa'  100.2
+async    sampled kappa   89.1 (min  75.8) F  96.0 diff vs nominal teacher (pp U) -10.55 [-13.73, -7.45] p=9.5e-06 kappa'  100.4
+   teacher with async offsets: kappa   88.8 (min  75.5)
+none     argmax  kappa   66.6 (min  38.3) F  47.8 diff vs nominal teacher (pp U) -32.36 [-39.00, -25.65] p=1.9e-06
+none     sampled kappa   71.8 (min  46.8) F  49.1 diff vs nominal teacher (pp U) -27.33 [-32.95, -21.77] p=1.9e-06
+episode-to-episode CV of the student (nominal argmax): mean 0.85%
+kappa on the original evaluation episode only: 99.95
+
+== pair, n=20 (seed 0, 10 episodes); rho vs U, kappa vs the teacher that trained the student
+teacher rho 90.44
+argmax  rho  90.39 kappa  100.0 (min  99.6) F  99.5 student-teacher -0.05 [-0.11, +0.01] p=0.29
+sampled rho  90.24 kappa   99.8 (min  99.2) F  99.0 student-teacher -0.20 [-0.29, -0.10] p=0.00026
+
+== rl_beta1, n=4 (seed 0, 10 episodes); rho vs U, kappa vs the teacher that trained the student
+teacher rho 96.64
+argmax  rho  96.39 kappa   99.7 (min  99.7) F  99.1 student-teacher -0.25 [-0.29, -0.21] p=0.12
+        vs imitation only: -0.00 [-0.04, +0.03] above 2/4
+sampled rho  95.72 kappa   99.0 (min  98.8) F  97.8 student-teacher -0.93 [-1.13, -0.72] p=0.12
+        vs imitation only: -0.62 [-0.84, -0.39] above 0/4
+
+== rl_const, n=4 (seed 0, 10 episodes); rho vs U, kappa vs the teacher that trained the student
+teacher rho 96.64
+argmax  rho  96.40 kappa   99.8 (min  99.7) F  99.3 student-teacher -0.24 [-0.30, -0.16] p=0.12
+        vs imitation only: +0.01 [+0.00, +0.02] above 3/4
+sampled rho  96.26 kappa   99.6 (min  99.6) F  98.6 student-teacher -0.39 [-0.40, -0.37] p=0.12
+        vs imitation only: -0.08 [-0.12, -0.03] above 0/4
+
+== rl_const_w01, n=4 (seed 0, 10 episodes); rho vs U, kappa vs the teacher that trained the student
+teacher rho 96.64
+argmax  rho  96.39 kappa   99.7 (min  99.7) F  99.3 student-teacher -0.25 [-0.31, -0.17] p=0.12
+        vs imitation only: +0.00 [+0.00, +0.01] above 1/4
+sampled rho  96.33 kappa   99.7 (min  99.6) F  98.8 student-teacher -0.32 [-0.38, -0.27] p=0.12
+        vs imitation only: -0.01 [-0.02, +0.00] above 0/4

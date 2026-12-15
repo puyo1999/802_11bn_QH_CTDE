@@ -7,6 +7,13 @@ import numpy as np
 from scipy.stats import wilcoxon
 
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extension_checks")
+# TEACHER=genie: S1 teacher references under the students' GenieMCS (genie_rebase_checks.py)
+GENIE = os.environ.get("TEACHER") == "genie"
+
+
+def _gref(topo, P):
+    """the S1 LP teacher with cycle P under GenieMCS: delay records of tdelay_genie."""
+    return json.load(open(f"{D}/tdelay_genie/{topo}.json"))[f"lp_clock_P{P}"]
 rng = np.random.default_rng(0)
 
 
@@ -52,6 +59,9 @@ def adapt():
 
 def tdelay():
     R = {os.path.basename(f)[:3]: json.load(open(f)) for f in sorted(glob.glob(f"{D}/tdelay/*.json"))}
+    if GENIE:
+        for k, r in R.items():
+            r.update(json.load(open(f"{D}/tdelay_genie/{k}.json")))
     if not R:
         return
     print(f"\n== B: packet delay in S1, n={len(R)}, 10 episodes (slots)")
@@ -66,6 +76,8 @@ def pstud():
     for f in sorted(glob.glob(f"{D}/pstud/*.json")):
         t, P = os.path.basename(f)[:-5].split("_P")
         rows.setdefault(int(P), {})[t] = json.load(open(f))
+        if GENIE:
+            rows[int(P)][t]["teacher"] = _gref(t, int(P))
     if not rows:
         return
     print("\n== B: imitation-only students with cycle length P (S1, seed 0, 10 episodes)")
@@ -89,6 +101,8 @@ def rlsweep():
     rows = {}
     for f in sorted(glob.glob(f"{D}/rlsweep/*.json")):
         r = json.load(open(f))
+        if GENIE:
+            r["teacher"] = _gref(os.path.basename(f)[-8:-5], 20)
         rows.setdefault(r["config"]["name"], {})[os.path.basename(f)[-8:-5]] = r
     if not rows:
         return

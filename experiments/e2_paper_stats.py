@@ -44,6 +44,14 @@ for d, prefix in DIRS.items():
                 pol = prefix + pol
             rows[(r["topology"], r["seed"])][pol] = (r["throughput"], r.get("fidelity"))
 topos = sorted({t for t, _ in rows})
+# TEACHER=genie (S1 only): the LP teacher under the students' genie link adaptation, from
+# experiments/teacher_genie_s1.json (teacher_genie_s1.py); the stored lp_clock20 used the MCS of the plan.
+if os.environ.get("TEACHER") == "genie" and not E3:
+    _tg = json.load(open("experiments/teacher_genie_s1.json"))
+    for (t, s), d in rows.items():
+        if TEACHER in d:
+            assert d[TEACHER][0] == _tg[t][str(s)]["plan_mcs"], (t, s)
+            d[TEACHER] = (_tg[t][str(s)]["genie"], None)
 
 
 def per_topo(pol, what="pct"):

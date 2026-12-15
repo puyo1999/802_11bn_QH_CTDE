@@ -8,6 +8,13 @@ import numpy as np
 from scipy.stats import wilcoxon
 
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_checks")
+# TEACHER=genie: teacher references under the students' GenieMCS (teacher_genie_checks.py, genie_rebase_checks.py)
+GENIE = os.environ.get("TEACHER") == "genie"
+TDIR = "teacher_genie" if GENIE else "teacher"
+
+
+def _genie_ref(k, key):
+    return json.load(open(f"{D}/teacher_genie/{k}.json"))[key]
 rng = np.random.default_rng(0)
 
 
@@ -23,7 +30,7 @@ def p(x):
 
 
 def teacher():
-    T = {os.path.basename(f)[:3]: json.load(open(f)) for f in sorted(glob.glob(f"{D}/teacher/*.json"))}
+    T = {os.path.basename(f)[:3]: json.load(open(f)) for f in sorted(glob.glob(f"{D}/{TDIR}/*.json"))}
     print(f"== teacher, n={len(T)} topologies, 10 episodes each; rho = mean throughput / U (%)")
     for L in (200, 1000):
         for k in [f"lp_clock_P{P}" for P in (5, 10, 20, 40, 80)] + ["lp_clock_P20_pair", "maxweight", "co_tdma", "exact_oracle"]:
@@ -44,6 +51,9 @@ def teacher():
 
 def student(T):
     S = {os.path.basename(f)[:3]: json.load(open(f)) for f in sorted(glob.glob(f"{D}/student/*_0.json"))}
+    if GENIE:
+        for k, s in S.items():
+            s.update(json.load(open(f"{D}/offset_genie/{k}.json")))
     if not S:
         return
     print(f"\n== student (imitation only, seed 0), n={len(S)}; kappa vs nominal teacher, kappa' vs same-offset teacher")
@@ -73,6 +83,9 @@ def student(T):
 def variants():
     for kind in ["pair", "rl_beta1", "rl_const", "rl_const_w01"]:
         R = {os.path.basename(f)[:3]: json.load(open(f)) for f in sorted(glob.glob(f"{D}/{kind}/*_0.json"))}
+        if GENIE:
+            for k, r in R.items():
+                r["teacher"] = _genie_ref(k, "lp_clock_P20_pair_200" if kind == "pair" else "lp_clock_P20_200")
         if not R:
             continue
         print(f"\n== {kind}, n={len(R)} (seed 0, 10 episodes); rho vs U, kappa vs the teacher that trained the student")

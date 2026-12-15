@@ -43,6 +43,13 @@ for d, prefix in DIRS.items():
                 pol = prefix + pol
             rows[(r["topology"], r["seed"])][pol] = (r["throughput"], r.get("fidelity"))
 topos = sorted({t for t, _ in rows})
+# The LP teacher under the students' genie link adaptation (teacher_genie_s1.py); the stored lp_clock20 used the
+# MCS of the plan.
+_tg = json.load(open("experiments/teacher_genie_s1.json"))
+for (t, s), d in rows.items():
+    if TEACHER in d:
+        assert d[TEACHER][0] == _tg[t][str(s)]["plan_mcs"], (t, s)
+        d[TEACHER] = (_tg[t][str(s)]["genie"], None)
 
 
 def seeds(pol, t, idx):

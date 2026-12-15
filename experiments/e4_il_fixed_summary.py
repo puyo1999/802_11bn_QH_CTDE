@@ -11,6 +11,13 @@ for d, pre in DIRS.items():
         for r in json.load(open(path))["rows"]:
             pol = (pre + r["policy"]) if "/" in r["policy"] else r["policy"]
             rows[(r["topology"], r["seed"])][pol] = (r["throughput"], r.get("fidelity"))
+import os
+if os.environ.get("TEACHER") == "genie":  # LP teacher under the students' genie link adaptation (teacher_genie_s1.py)
+    _tg = json.load(open("experiments/teacher_genie_s1.json"))
+    for (t, s), d in rows.items():
+        if "lp_clock20" in d and t in _tg:
+            assert d["lp_clock20"][0] == _tg[t][str(s)]["plan_mcs"], (t, s)
+            d["lp_clock20"] = (_tg[t][str(s)]["genie"], None)
 out = []
 pols = ["mappo+genie/argmax", "mappo+genie/sampled", "central+genie/argmax", "central+genie/sampled",
         "ilppo:mappo+genie/argmax", "ilppo:central+genie/argmax", "rl:mappo+genie/argmax", "rl:mappo+genie/sampled", "co_tdma"]
