@@ -1,0 +1,18 @@
+== S1 ten-episode checks: rho (% of U), plan MCS vs genie MCS (as the students)
+lp_clock_P5_200          plan  92.34  genie  93.30  diff +0.96
+lp_clock_P5_1000         plan  92.53  genie  93.53  diff +1.00
+lp_clock_P10_200         plan  95.51  genie  95.99  diff +0.48
+lp_clock_P10_1000        plan  96.00  genie  96.46  diff +0.46
+lp_clock_P20_200         plan  96.57  genie  96.95  diff +0.38
+lp_clock_P20_1000        plan  97.64  genie  97.93  diff +0.28
+lp_clock_P40_200         plan  96.85  genie  97.22  diff +0.37
+lp_clock_P40_1000        plan  98.33  genie  98.55  diff +0.22
+lp_clock_P80_200         plan  97.07  genie  97.43  diff +0.35
+lp_clock_P80_1000        plan  98.74  genie  98.91  diff +0.17
+lp_clock_P20_pair_200    plan  90.31  genie  90.44  diff +0.12
+maxweight_200            plan  98.00  genie  98.00  diff +0.00
+co_tdma_200              plan  69.91  genie  69.91  diff +0.00
+exact_oracle_200         plan  95.45  genie  95.45  diff +0.00
+student nominal argmax: kappa plan 100.30  kappa genie 99.92 (min 99.35); student - teacher -0.08 pp, above 8/20
+student nominal sampled: kappa plan 100.14  kappa genie 99.76 (min 99.22); student - teacher -0.23 pp, above 4/20
+['train_seconds', 'U_200', 'student_argmax', 'fid_argmax', 'student_sampled', 'fid_sampled', 'teacher']
